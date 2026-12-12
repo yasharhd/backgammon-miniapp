@@ -32,7 +32,7 @@
       overflow: hidden;
       background: var(--bg-dark);
       color: var(--text-light);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     .app-container {
@@ -47,7 +47,215 @@
       overflow: hidden;
     }
 
-    /* هدر ۳بخشی: راست تایمر، وسط نردینو، چپ ترک بازی */
+    /* ================= صفحه شروع (منوی انتخاب دست‌ها) ================= */
+    .start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at top, #3b2113 0%, #1c120c 68%, #120b07 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(env(safe-area-inset-top, 0px) + 16px) 18px calc(env(safe-area-inset-bottom, 0px) + 20px) 18px;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .start-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.03);
+    }
+
+    .menu-card-wrapper {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .menu-logo-box {
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .menu-logo {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #4ade80 0%, #a3e635 50%, #facc15 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 14px rgba(163, 230, 53, 0.38));
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .menu-subtitle {
+      font-size: 13px;
+      font-weight: 600;
+      color: #d6c3ad;
+      margin-top: 6px;
+      opacity: 0.9;
+    }
+
+    .modes-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .mode-card {
+      width: 100%;
+      background: linear-gradient(145deg, rgba(62, 36, 21, 0.92), rgba(38, 22, 13, 0.96));
+      border: 1.5px solid rgba(250, 204, 21, 0.35);
+      border-radius: 16px;
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      text-align: right;
+      font-family: inherit;
+      color: var(--text-light);
+    }
+
+    .mode-card:hover, .mode-card:active {
+      transform: translateY(-2px) scale(0.99);
+      border-color: var(--gold-accent);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 14px rgba(250, 204, 21, 0.25);
+    }
+
+    .mode-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mode-title {
+      font-size: 17px;
+      font-weight: 900;
+      color: #fef9c3;
+    }
+
+    .mode-desc {
+      font-size: 12px;
+      font-weight: 500;
+      color: #cbb59d;
+    }
+
+    .mode-badge {
+      min-width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(74, 222, 128, 0.18), rgba(250, 204, 21, 0.22));
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+      color: #fde047;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.1);
+    }
+
+    /* ================= مودال پایان دست / پایان مسابقه ================= */
+    .round-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(14, 9, 6, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .round-modal.visible {
+      display: flex;
+    }
+
+    .round-modal-box {
+      width: 100%;
+      max-width: 340px;
+      background: linear-gradient(160deg, #3e2415, #23140b);
+      border: 2px solid var(--gold-accent);
+      border-radius: 18px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75), 0 0 24px rgba(250, 204, 21, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .round-modal-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: #fde047;
+    }
+
+    .round-score-board {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(250, 204, 21, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .score-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 74px;
+    }
+
+    .score-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #d6c3ad;
+    }
+
+    .score-num {
+      font-size: 24px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .score-divider {
+      font-size: 13px;
+      font-weight: 800;
+      color: #a3e635;
+    }
+
+    .round-modal-btn {
+      background: linear-gradient(90deg, #4ade80 0%, #a3e635 50%, #facc15 100%);
+      color: #1c120c;
+      border: none;
+      border-radius: 12px;
+      height: 42px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 4px 14px rgba(163, 230, 53, 0.35);
+    }
+
+    .round-modal-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* ================= هدر ۳بخشی صفحه بازی ================= */
     .top-bar {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -62,10 +270,12 @@
       display: flex;
       align-items: center;
       justify-content: flex-start;
+      gap: 5px;
     }
 
     .top-center {
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
     }
@@ -76,7 +286,6 @@
       justify-content: flex-end;
     }
 
-    /* تایمر ۴۵ ثانیه‌ای سمت راست */
     .turn-timer {
       display: inline-flex;
       align-items: center;
@@ -85,8 +294,8 @@
       border: 1px solid rgba(250, 204, 21, 0.35);
       border-radius: 8px;
       height: 28px;
-      padding: 0 9px;
-      font-size: 12px;
+      padding: 0 8px;
+      font-size: 11.5px;
       font-weight: 800;
       color: #fef08a;
       font-variant-numeric: tabular-nums;
@@ -105,9 +314,23 @@
       50% { transform: scale(1.06); }
     }
 
-    /* لوگوی متنی بولد نردینو بین سبز و زرد */
+    .match-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(163, 230, 53, 0.14);
+      border: 1px solid rgba(163, 230, 53, 0.38);
+      border-radius: 7px;
+      height: 28px;
+      padding: 0 7px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #bef264;
+      white-space: nowrap;
+    }
+
     .brand-title {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 900;
       letter-spacing: -0.3px;
       background: linear-gradient(90deg, #4ade80 0%, #a3e635 50%, #facc15 100%);
@@ -118,7 +341,7 @@
     }
 
     .winner-banner {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 900;
       color: #fde047;
       text-shadow: 0 0 10px rgba(250, 204, 21, 0.65);
@@ -433,11 +656,68 @@
   </style>
 </head>
 <body>
+  <!-- صفحه شروع با ۳ کادر انتخاب دست -->
+  <div id="start-screen" class="start-screen">
+    <div class="menu-card-wrapper">
+      <div class="menu-logo-box">
+        <h1 class="menu-logo">نردینو</h1>
+        <div class="menu-subtitle">تعداد دست‌های مسابقه را انتخاب کنید</div>
+      </div>
+
+      <div class="modes-list">
+        <button class="mode-card" onclick="startMatch(1)">
+          <div class="mode-info">
+            <span class="mode-title">بازی یک دست</span>
+            <span class="mode-desc">اولین بازیکنی که ۱ دست ببرد برنده کامل است</span>
+          </div>
+          <div class="mode-badge">۱</div>
+        </button>
+
+        <button class="mode-card" onclick="startMatch(3)">
+          <div class="mode-info">
+            <span class="mode-title">بازی سه دست</span>
+            <span class="mode-desc">اولین بازیکنی که ۳ دست ببرد برنده کامل است</span>
+          </div>
+          <div class="mode-badge">۳</div>
+        </button>
+
+        <button class="mode-card" onclick="startMatch(5)">
+          <div class="mode-info">
+            <span class="mode-title">بازی پنج دست</span>
+            <span class="mode-desc">اولین بازیکنی که ۵ دست ببرد برنده کامل است</span>
+          </div>
+          <div class="mode-badge">۵</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- پنجره پایان هر دست / اعلام قهرمان کل بازی -->
+  <div id="round-modal" class="round-modal">
+    <div class="round-modal-box">
+      <div id="round-modal-title" class="round-modal-title">پایان دست</div>
+      <div class="round-score-board">
+        <div class="score-side">
+          <span class="score-label">سفید</span>
+          <span id="modal-score-white" class="score-num">0</span>
+        </div>
+        <div id="modal-target-label" class="score-divider">تا ۳</div>
+        <div class="score-side">
+          <span class="score-label">سیاه</span>
+          <span id="modal-score-black" class="score-num">0</span>
+        </div>
+      </div>
+      <button id="round-modal-btn" class="round-modal-btn">شروع دست بعدی</button>
+    </div>
+  </div>
+
+  <!-- محیط اصلی بازی -->
   <div id="app-root" class="app-container">
-    <!-- هدر ۳بخشی: راست تایمر، وسط نردینو، چپ ترک بازی -->
+    <!-- هدر ۳بخشی: راست تایمر و امتیاز دست، وسط نردینو، چپ ترک بازی -->
     <div class="top-bar">
       <div class="top-right">
         <div id="turn-timer" class="turn-timer">⏱ <span id="timer-value">00:45</span></div>
+        <div id="match-pill" class="match-pill">۰ - ۰ (تا ۱)</div>
       </div>
       <div class="top-center">
         <div id="brand-header" class="brand-title">نردینو</div>
@@ -515,6 +795,13 @@
     let timerInterval = null;
     let timeLeft = TURN_DURATION_SECONDS;
 
+    // وضعیت مسابقه چنددستی (۱، ۳ یا ۵ دست)
+    let matchState = {
+      targetWins: 1,
+      scores: { white: 0, black: 0 },
+      active: false
+    };
+
     const PIP_PATTERNS = {
       1: [5],
       2: [3, 7],
@@ -523,6 +810,93 @@
       5: [1, 3, 5, 7, 9],
       6: [1, 3, 4, 6, 7, 9]
     };
+
+    function toPersianDigits(num) {
+      return String(num).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    }
+
+    function updateMatchPill() {
+      const pill = document.getElementById('match-pill');
+      const w = toPersianDigits(matchState.scores.white);
+      const b = toPersianDigits(matchState.scores.black);
+      const t = toPersianDigits(matchState.targetWins);
+      pill.textContent = `${w} - ${b} (تا ${t})`;
+    }
+
+    function startMatch(targetWins) {
+      haptic('impact');
+      matchState = {
+        targetWins,
+        scores: { white: 0, black: 0 },
+        active: true
+      };
+      updateMatchPill();
+      document.getElementById('round-modal').classList.remove('visible');
+      document.getElementById('start-screen').classList.add('hidden');
+      initGame();
+    }
+
+    function returnToMenu() {
+      stopTurnTimer();
+      matchState.active = false;
+      document.getElementById('round-modal').classList.remove('visible');
+      document.getElementById('start-screen').classList.remove('hidden');
+    }
+
+    function handleRoundWin(winnerColor, reasonText = '') {
+      state.gameOver = true;
+      stopTurnTimer();
+      updateTimerUI();
+
+      matchState.scores[winnerColor]++;
+      updateMatchPill();
+
+      const winnerName = winnerColor === 'white' ? 'سفید' : 'سیاه';
+      const isMatchOver = matchState.scores[winnerColor] >= matchState.targetWins;
+
+      const headerEl = document.getElementById('brand-header');
+      headerEl.className = 'winner-banner';
+      headerEl.textContent = isMatchOver
+        ? `🏆 قهرمان بازی: ${winnerName}`
+        : `🎉 برد دست: ${winnerName}`;
+
+      haptic('success');
+      renderDice(false);
+      render();
+
+      const modal = document.getElementById('round-modal');
+      const modalTitle = document.getElementById('round-modal-title');
+      const modalBtn = document.getElementById('round-modal-btn');
+
+      document.getElementById('modal-score-white').textContent = toPersianDigits(matchState.scores.white);
+      document.getElementById('modal-score-black').textContent = toPersianDigits(matchState.scores.black);
+      document.getElementById('modal-target-label').textContent = `تا ${toPersianDigits(matchState.targetWins)}`;
+
+      if (isMatchOver) {
+        modalTitle.textContent = `🏆 بازیکن ${winnerName} برنده کامل بازی شد!`;
+        modalBtn.textContent = 'بازگشت به منوی انتخاب بازی';
+        modalBtn.onclick = () => {
+          haptic('light');
+          returnToMenu();
+        };
+      } else {
+        modalTitle.textContent = reasonText
+          ? `${reasonText} • دست به نفع ${winnerName} تمام شد`
+          : `✨ بازیکن ${winnerName} این دست را برد!`;
+        modalBtn.textContent = 'شروع دست بعدی';
+        modalBtn.onclick = () => {
+          haptic('impact');
+          modal.classList.remove('visible');
+          initGame();
+        };
+      }
+
+      setTimeout(() => {
+        if (matchState.active) {
+          modal.classList.add('visible');
+        }
+      }, 650);
+    }
 
     function createDieHTML(val, used = false, rolling = false) {
       const pips = PIP_PATTERNS[val] || [5];
@@ -548,7 +922,7 @@
       const timerEl = document.getElementById('turn-timer');
       const valEl = document.getElementById('timer-value');
       valEl.textContent = formatTime(timeLeft);
-      timerEl.classList.toggle('warning', !state.gameOver && timeLeft <= 10);
+      timerEl.classList.toggle('warning', !state.gameOver && matchState.active && timeLeft <= 10);
     }
 
     function stopTurnTimer() {
@@ -563,10 +937,10 @@
       timeLeft = TURN_DURATION_SECONDS;
       updateTimerUI();
 
-      if (state.gameOver) return;
+      if (state.gameOver || !matchState.active) return;
 
       timerInterval = setInterval(() => {
-        if (state.gameOver) {
+        if (state.gameOver || !matchState.active) {
           stopTurnTimer();
           return;
         }
@@ -581,18 +955,10 @@
     }
 
     function handleTurnTimeout() {
-      state.gameOver = true;
       state.selectedFrom = null;
       const loser = state.turn === 'white' ? 'سفید' : 'سیاه';
-      const winner = state.turn === 'white' ? 'سیاه' : 'سفید';
-
-      const headerEl = document.getElementById('brand-header');
-      headerEl.className = 'winner-banner';
-      headerEl.textContent = `⏱ پایان زمان ${loser} • برد ${winner}`;
-
-      haptic('impact');
-      renderDice(false);
-      render();
+      const winnerColor = state.turn === 'white' ? 'black' : 'white';
+      handleRoundWin(winnerColor, `⏱ پایان زمان ${loser}`);
     }
 
     function initGame() {
@@ -799,7 +1165,6 @@
       if (state.gameOver || state.availableMoves.length === 0) return;
       const color = state.turn;
 
-      // اگر مهره‌ای از قبل انتخاب شده و مقصد مجاز روی این خانه است، حرکت را انجام بده
       if (state.selectedFrom !== null) {
         const legal = getLegalDestinations(state.selectedFrom);
         const match = legal.find(m => m.to === index);
@@ -809,11 +1174,9 @@
         }
       }
 
-      // انتخاب مهره خودی
       if (state.bar[color] === 0 && state.points[index].color === color && state.points[index].count > 0) {
         const legal = getLegalDestinations(index);
         if (legal.length > 0) {
-          // اگر در مرحله خروج مهره‌ها هستیم و روی همین مهره مجدداً لمس شود و امکان خروج مستقیم دارد، سریع خارج شود
           if (state.selectedFrom === index && canBearOff(color)) {
             const offMove = legal.find(m => m.to === 'off');
             if (offMove) {
@@ -822,7 +1185,6 @@
             }
           }
 
-          // اگر در مرحله خروج مهره‌ها هستیم و این خانه تنها گزینه ممکنش خروج مستقیم است، بلافاصله خارج شود
           const hasBoardMove = legal.some(m => m.to !== 'off');
           const offMove = legal.find(m => m.to === 'off');
           if (canBearOff(color) && offMove && !hasBoardMove) {
@@ -875,16 +1237,7 @@
       state.selectedFrom = null;
 
       if (state.off[color] === 15) {
-        state.gameOver = true;
-        stopTurnTimer();
-        updateTimerUI();
-        const winner = color === 'white' ? 'سفید' : 'سیاه';
-        const headerEl = document.getElementById('brand-header');
-        headerEl.className = 'winner-banner';
-        headerEl.textContent = `🏆 بازیکن ${winner} برنده شد!`;
-        haptic('success');
-        renderDice(false);
-        render();
+        handleRoundWin(color);
         return;
       }
 
@@ -1024,19 +1377,14 @@
     function leaveGame() {
       haptic('impact');
       const doLeave = () => {
-        stopTurnTimer();
-        if (tg && tg.close) {
-          tg.close();
-        } else {
-          window.history.back();
-        }
+        returnToMenu();
       };
 
       if (tg && tg.showConfirm) {
-        tg.showConfirm('آیا مطمئن هستید که می‌خواهید بازی را ترک کنید؟', (confirmed) => {
+        tg.showConfirm('آیا می‌خواهید از این مسابقه خارج شوید و به منوی اصلی برگردید؟', (confirmed) => {
           if (confirmed) doLeave();
         });
-      } else if (confirm('آیا مطمئن هستید که می‌خواهید بازی را ترک کنید؟')) {
+      } else if (confirm('آیا می‌خواهید از این مسابقه خارج شوید و به منوی اصلی برگردید؟')) {
         doLeave();
       }
     }
@@ -1054,7 +1402,7 @@
       });
     }
 
-    initGame();
+    buildBoardDOM();
   </script>
 </body>
 </html>
