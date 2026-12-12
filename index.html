@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>تخته نرد آنلاین</title>
+  <title>نردینو</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -48,39 +48,98 @@
       overflow: hidden;
     }
 
-    /* هدر مینیمال فقط برای دکمه ترک بازی و پیام کوتاه برد */
+    /* هدر ۳بخشی: راست تایمر، وسط نردینو، چپ ترک بازی */
     .top-bar {
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      justify-content: space-between;
-      height: 30px;
+      height: 34px;
       flex-shrink: 0;
       padding: 0 2px;
+      gap: 6px;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .top-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    /* تایمر ۹۰ ثانیه‌ای سمت راست */
+    .turn-timer {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 8px;
+      height: 28px;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fef08a;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.2s ease;
+    }
+
+    .turn-timer.warning {
+      background: rgba(220, 38, 38, 0.28);
+      border-color: #ef4444;
+      color: #fca5a5;
+      animation: timerPulse 0.8s infinite ease-in-out;
+    }
+
+    @keyframes timerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* لوگوی متنی بولد نردینو بین سبز و زرد */
+    .brand-title {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #4ade80 0%, #a3e635 50%, #facc15 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 6px rgba(163, 230, 53, 0.35));
+      line-height: 1;
     }
 
     .winner-banner {
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 900;
       color: #fde047;
-      text-shadow: 0 0 8px rgba(250, 204, 21, 0.5);
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.65);
+      white-space: nowrap;
     }
 
     .btn-leave {
       background: rgba(220, 38, 38, 0.22);
       color: #fca5a5;
       border: 1px solid rgba(248, 113, 113, 0.45);
-      border-radius: 7px;
-      height: 26px;
+      border-radius: 8px;
+      height: 28px;
       padding: 0 10px;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
-      flex-shrink: 0;
       font-family: inherit;
-      margin-right: auto;
     }
 
     .btn-leave:active {
@@ -408,10 +467,17 @@
 </head>
 <body>
   <div class="app-container">
-    <!-- هدر بسیار ساده فقط با دکمه ترک بازی -->
+    <!-- هدر ۳بخشی: راست تایمر، وسط نردینو، چپ ترک بازی -->
     <div class="top-bar">
-      <div id="winner-banner" class="winner-banner"></div>
-      <button id="btn-leave" class="btn-leave">ترک بازی</button>
+      <div class="top-right">
+        <div id="turn-timer" class="turn-timer">⏱ <span id="timer-value">01:30</span></div>
+      </div>
+      <div class="top-center">
+        <div id="brand-header" class="brand-title">نردینو</div>
+      </div>
+      <div class="top-left">
+        <button id="btn-leave" class="btn-leave">ترک بازی</button>
+      </div>
     </div>
 
     <!-- صفحه اصلی تخته نرد -->
@@ -474,7 +540,10 @@
       }
     }
 
+    const TURN_DURATION_SECONDS = 90;
     let state = {};
+    let timerInterval = null;
+    let timeLeft = TURN_DURATION_SECONDS;
 
     const PIP_PATTERNS = {
       1: [5],
@@ -497,6 +566,63 @@
         }
       }
       return `<div class="die-cube ${used ? 'used' : ''} ${rolling ? 'rolling' : ''}">${cells}</div>`;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const timerEl = document.getElementById('turn-timer');
+      const valEl = document.getElementById('timer-value');
+      valEl.textContent = formatTime(timeLeft);
+      timerEl.classList.toggle('warning', !state.gameOver && timeLeft <= 15);
+    }
+
+    function stopTurnTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function resetTurnTimer() {
+      stopTurnTimer();
+      timeLeft = TURN_DURATION_SECONDS;
+      updateTimerUI();
+
+      if (state.gameOver) return;
+
+      timerInterval = setInterval(() => {
+        if (state.gameOver) {
+          stopTurnTimer();
+          return;
+        }
+        timeLeft--;
+        updateTimerUI();
+
+        if (timeLeft <= 0) {
+          stopTurnTimer();
+          handleTurnTimeout();
+        }
+      }, 1000);
+    }
+
+    function handleTurnTimeout() {
+      state.gameOver = true;
+      state.selectedFrom = null;
+      const loser = state.turn === 'white' ? 'سفید' : 'سیاه';
+      const winner = state.turn === 'white' ? 'سیاه' : 'سفید';
+
+      const headerEl = document.getElementById('brand-header');
+      headerEl.className = 'winner-banner';
+      headerEl.textContent = `⏱ پایان زمان ${loser} • برد ${winner}`;
+
+      haptic('impact');
+      renderDice(false);
+      render();
     }
 
     function initGame() {
@@ -522,9 +648,13 @@
         gameOver: false
       };
 
-      document.getElementById('winner-banner').textContent = '';
+      const headerEl = document.getElementById('brand-header');
+      headerEl.className = 'brand-title';
+      headerEl.textContent = 'نردینو';
+
       buildBoardDOM();
       renderDice(false);
+      resetTurnTimer();
       requestAnimationFrame(render);
     }
 
@@ -678,8 +808,10 @@
       }
       if (!hasAnyLegalMove()) {
         setTimeout(() => {
-          state.availableMoves = [];
-          endTurn();
+          if (!state.gameOver) {
+            state.availableMoves = [];
+            endTurn();
+          }
         }, 1050);
         return;
       }
@@ -759,8 +891,12 @@
 
       if (state.off[color] === 15) {
         state.gameOver = true;
+        stopTurnTimer();
+        updateTimerUI();
         const winner = color === 'white' ? 'سفید' : 'سیاه';
-        document.getElementById('winner-banner').textContent = `🏆 بازیکن ${winner} برنده شد!`;
+        const headerEl = document.getElementById('brand-header');
+        headerEl.className = 'winner-banner';
+        headerEl.textContent = `🏆 بازیکن ${winner} برنده شد!`;
         haptic('success');
         renderDice(false);
         render();
@@ -777,6 +913,7 @@
       state.dice = [];
       state.availableMoves = [];
       state.selectedFrom = null;
+      resetTurnTimer();
       renderDice(false);
       render();
     }
@@ -814,8 +951,6 @@
       if (ptRect.width === 0 || ptRect.height === 0) return;
 
       const checkerSize = Math.min(ptRect.width * 0.84, ptRect.height / 5.4, 38);
-
-      // تشخیص اینکه مهره‌های رنگ در نوبت چشمک بزنند
       const shouldBlinkTurnCheckers = !state.gameOver && state.selectedFrom === null;
 
       document.querySelectorAll('.point').forEach(ptEl => {
@@ -830,7 +965,6 @@
           ? Math.min(checkerSize * 0.85, (ptRect.height - checkerSize - 6) / (visibleCount - 1))
           : 0;
 
-        // اگر تاس ریخته شده فقط مهره‌هایی که حرکت مجاز دارند چشمک بزنند؛ قبل از تاس همه مهره‌های رویی همان رنگ چشمک بزنند
         const canMoveThisPoint = data.color === state.turn && state.bar[state.turn] === 0 && (
           state.availableMoves.length === 0 || getLegalDestinations(idx).length > 0
         );
@@ -911,6 +1045,7 @@
     function leaveGame() {
       haptic('impact');
       const doLeave = () => {
+        stopTurnTimer();
         if (tg && tg.close) {
           tg.close();
         } else {
