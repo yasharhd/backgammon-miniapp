@@ -216,38 +216,6 @@
       pointer-events: none;
     }
 
-    /* نشانگر خروج مهره روی لبه خانه پایانی */
-    .bear-off-zone {
-      position: absolute;
-      right: 2px;
-      width: calc(100% / 6 - 4px);
-      height: 24px;
-      border-radius: 6px;
-      border: 2px dashed var(--gold-accent);
-      background: rgba(250, 204, 21, 0.22);
-      color: #fef08a;
-      font-size: 10px;
-      font-weight: 800;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 25;
-      cursor: pointer;
-      box-shadow: 0 0 10px var(--gold-glow);
-    }
-
-    .bear-off-zone.visible {
-      display: flex;
-    }
-
-    .bear-off-zone.top-right {
-      top: 3px;
-    }
-
-    .bear-off-zone.bottom-right {
-      bottom: 3px;
-    }
-
     /* بار وسط تخته */
     .center-bar {
       background: linear-gradient(90deg, #2b170c, #4a2a17, #2b170c);
@@ -499,10 +467,8 @@
 
         <!-- نیمه راست تخته (خانه‌های 19 تا 24 بالا، 6 تا 1 پایین) -->
         <div class="half-board" id="right-half">
-          <div id="bearoff-black" class="bear-off-zone top-right">خروج</div>
           <div class="row-points" id="top-right"></div>
           <div class="row-points" id="bottom-right"></div>
-          <div id="bearoff-white" class="bear-off-zone bottom-right">خروج</div>
         </div>
       </div>
     </div>
@@ -833,6 +799,7 @@
       if (state.gameOver || state.availableMoves.length === 0) return;
       const color = state.turn;
 
+      // اگر مهره‌ای از قبل انتخاب شده و مقصد مجاز روی این خانه است، حرکت را انجام بده
       if (state.selectedFrom !== null) {
         const legal = getLegalDestinations(state.selectedFrom);
         const match = legal.find(m => m.to === index);
@@ -842,22 +809,31 @@
         }
       }
 
+      // انتخاب مهره خودی
       if (state.bar[color] === 0 && state.points[index].color === color && state.points[index].count > 0) {
         const legal = getLegalDestinations(index);
         if (legal.length > 0) {
+          // اگر در مرحله خروج مهره‌ها هستیم و روی همین مهره مجدداً لمس شود و امکان خروج مستقیم دارد، سریع خارج شود
+          if (state.selectedFrom === index && canBearOff(color)) {
+            const offMove = legal.find(m => m.to === 'off');
+            if (offMove) {
+              executeMove(index, 'off', offMove.die);
+              return;
+            }
+          }
+
+          // اگر در مرحله خروج مهره‌ها هستیم و این خانه تنها گزینه ممکنش خروج مستقیم است، بلافاصله خارج شود
+          const hasBoardMove = legal.some(m => m.to !== 'off');
+          const offMove = legal.find(m => m.to === 'off');
+          if (canBearOff(color) && offMove && !hasBoardMove) {
+            executeMove(index, 'off', offMove.die);
+            return;
+          }
+
           state.selectedFrom = state.selectedFrom === index ? null : index;
           haptic('light');
           render();
         }
-      }
-    }
-
-    function handleBearOffClick() {
-      if (state.gameOver || state.selectedFrom === null) return;
-      const legal = getLegalDestinations(state.selectedFrom);
-      const match = legal.find(m => m.to === 'off');
-      if (match) {
-        executeMove(state.selectedFrom, 'off', match.die);
       }
     }
 
@@ -947,12 +923,6 @@
     function render() {
       const legalDestinations = state.selectedFrom !== null ? getLegalDestinations(state.selectedFrom) : [];
       const targetPoints = new Set(legalDestinations.filter(d => d.to !== 'off').map(d => d.to));
-      const canOffNow = legalDestinations.some(d => d.to === 'off');
-
-      const bearWhite = document.getElementById('bearoff-white');
-      const bearBlack = document.getElementById('bearoff-black');
-      bearWhite.classList.toggle('visible', canOffNow && state.turn === 'white');
-      bearBlack.classList.toggle('visible', canOffNow && state.turn === 'black');
 
       const samplePoint = document.querySelector('.point');
       if (!samplePoint) return;
@@ -1073,8 +1043,6 @@
 
     document.getElementById('center-dice').addEventListener('click', rollDice);
     document.getElementById('btn-leave').addEventListener('click', leaveGame);
-    document.getElementById('bearoff-white').addEventListener('click', handleBearOffClick);
-    document.getElementById('bearoff-black').addEventListener('click', handleBearOffClick);
     window.addEventListener('resize', () => {
       syncViewportHeight();
       requestAnimationFrame(render);
