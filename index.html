@@ -2,514 +2,628 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>تخته نرد آنلاین - نمونه اولیه</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>تخته نرد آنلاین</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    :root {
+      --bg-dark: #1c120c;
+      --wood-outer: #3e2415;
+      --wood-inner: #59351f;
+      --board-felt: #2b1a10;
+      --point-dark: #4a2816;
+      --point-light: #c99e67;
+      --gold-accent: #facc15;
+      --gold-glow: rgba(250, 204, 21, 0.8);
+      --text-light: #f8f1e7;
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
 
-    body {
-      font-family: 'Vazirmatn', Tahoma, sans-serif;
-      background: radial-gradient(circle at top, #2c1e16 0%, #170f0b 100%);
-      color: #f8f1e7;
+    html, body {
       margin: 0;
       padding: 0;
-      min-height: 100vh;
-      overflow-x: hidden;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-light);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    /* ظاهر چوب کلاسیک تخته نرد */
-    .wood-frame {
-      background: linear-gradient(145deg, #5c3317 0%, #3b1e0c 50%, #4e2a12 100%);
-      border: 4px solid #261206;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 0 15px rgba(255, 215, 160, 0.12);
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding: env(safe-area-inset-top, 6px) 6px env(safe-area-inset-bottom, 6px) 6px;
+      gap: 6px;
     }
 
-    .board-surface {
-      background: linear-gradient(180deg, #e5c69b 0%, #d4af7a 50%, #e5c69b 100%);
-      box-shadow: inset 0 0 25px rgba(45, 22, 6, 0.45);
+    /* نوار وضعیت بالا */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #321d11, #24140b);
+      border: 1px solid rgba(201, 158, 103, 0.28);
+      border-radius: 12px;
+      padding: 6px 8px;
+      min-height: 44px;
+      flex-shrink: 0;
+      gap: 6px;
     }
 
+    .player-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.55;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .player-badge.active {
+      opacity: 1;
+      background: rgba(250, 204, 21, 0.14);
+      box-shadow: 0 0 0 1.5px var(--gold-accent);
+    }
+
+    .badge-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .badge-dot.white {
+      background: radial-gradient(circle at 35% 35%, #ffffff, #cbd5e1);
+      border: 1px solid #94a3b8;
+    }
+
+    .badge-dot.black {
+      background: radial-gradient(circle at 35% 35%, #475569, #0f172a);
+      border: 1px solid #64748b;
+    }
+
+    .status-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: #fde68a;
+      text-align: center;
+      flex: 1;
+      padding: 0 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-reset {
+      background: rgba(255, 255, 255, 0.09);
+      color: #f8f1e7;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .btn-reset:active {
+      transform: scale(0.94);
+    }
+
+    /* زمین اصلی تخته نرد */
+    .board-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 0;
+    }
+
+    .board {
+      width: 100%;
+      height: 100%;
+      max-width: 680px;
+      background: linear-gradient(135deg, var(--wood-outer), #2b170d);
+      border: 4px solid #633b22;
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), inset 0 0 12px rgba(0, 0, 0, 0.6);
+      display: grid;
+      grid-template-columns: 1fr 26px 1fr;
+      padding: 6px;
+      gap: 4px;
+      position: relative;
+      direction: ltr;
+    }
+
+    .half-board {
+      background: var(--board-felt);
+      border-radius: 8px;
+      border: 1.5px solid rgba(201, 158, 103, 0.25);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .row-points {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      height: 46%;
+      width: 100%;
+    }
+
+    .point {
+      position: relative;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .point.top {
+      align-items: flex-start;
+    }
+
+    .point.bottom {
+      align-items: flex-end;
+    }
+
+    .point svg.triangle {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* نشانگر خروج مهره روی لبه خانه پایانی */
+    .bear-off-zone {
+      position: absolute;
+      right: 2px;
+      width: calc(100% / 6 - 4px);
+      height: 28px;
+      border-radius: 8px;
+      border: 2px dashed var(--gold-accent);
+      background: rgba(250, 204, 21, 0.22);
+      color: #fef08a;
+      font-size: 11px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      cursor: pointer;
+      box-shadow: 0 0 12px var(--gold-glow);
+    }
+
+    .bear-off-zone.visible {
+      display: flex;
+    }
+
+    .bear-off-zone.top-right {
+      top: 4px;
+    }
+
+    .bear-off-zone.bottom-right {
+      bottom: 4px;
+    }
+
+    /* بار وسط تخته */
     .center-bar {
-      background: linear-gradient(90deg, #3b1e0c 0%, #582f15 50%, #3b1e0c 100%);
-      border-left: 2px solid #241005;
-      border-right: 2px solid #241005;
-      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.6);
-    }
-
-    .bear-off-tray {
-      background: linear-gradient(180deg, #2b1508 0%, #3f210e 100%);
-      border: 2px solid #1e0e04;
-      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.7);
-    }
-
-    /* مثلث‌های تخته */
-    .triangle-top {
-      clip-path: polygon(0 0, 100% 0, 50% 94%);
-    }
-
-    .triangle-bottom {
-      clip-path: polygon(50% 6%, 0 100%, 100% 100%);
-    }
-
-    .tri-dark {
-      background: linear-gradient(180deg, #7c2d12 0%, #581c0c 100%);
-    }
-
-    .tri-light {
-      background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
-    }
-
-    /* مهره‌ها */
-    .checker {
-      border-radius: 9999px;
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      background: linear-gradient(90deg, #2b170c, #4a2a17, #2b170c);
+      border-radius: 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
       position: relative;
     }
 
-    .checker-white {
-      background: radial-gradient(circle at 32% 30%, #ffffff 0%, #f3ece1 60%, #cbbba0 100%);
-      border: 2px solid #9e8a6c;
-      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.45), inset 0 0 0 3px rgba(255, 255, 255, 0.65);
-    }
-
-    .checker-black {
-      background: radial-gradient(circle at 32% 30%, #4b4b4b 0%, #1f1f1f 65%, #0a0a0a 100%);
-      border: 2px solid #000000;
-      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.65), inset 0 0 0 3px rgba(255, 255, 255, 0.12);
-    }
-
-    .checker-selectable {
-      cursor: pointer;
-      box-shadow: 0 0 0 3px #10b981, 0 4px 10px rgba(16, 185, 129, 0.7);
-    }
-
-    .checker-selected {
-      transform: scale(1.12) translateY(-3px);
-      box-shadow: 0 0 0 4px #f59e0b, 0 8px 16px rgba(245, 158, 11, 0.85);
-      z-index: 30;
-    }
-
-    /* مقصدهای مجاز (برجسته‌سازی زرد متناسب با سطح مهره‌ها) */
-    .point-valid {
+    .bar-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 35%;
+      width: 100%;
       cursor: pointer;
     }
 
-    .valid-target-indicator {
+    /* ناحیه تاس‌های نمادین وسط تخته */
+    .center-dice-overlay {
       position: absolute;
-      left: 3px;
-      right: 3px;
-      border-radius: 14px;
-      background: linear-gradient(180deg, rgba(250, 204, 21, 0.36) 0%, rgba(234, 179, 8, 0.22) 100%);
-      border: 2px solid #facc15;
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.65), inset 0 0 8px rgba(254, 240, 138, 0.4);
-      animation: pulseYellowTarget 1.1s infinite ease-in-out;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 16px;
+      z-index: 30;
+      transition: all 0.25s ease;
+    }
+
+    .center-dice-overlay.ready-to-roll {
+      cursor: pointer;
+      background: rgba(250, 204, 21, 0.16);
+      border: 2px solid var(--gold-accent);
+      box-shadow: 0 0 22px var(--gold-glow), inset 0 0 12px rgba(250, 204, 21, 0.28);
+      animation: dicePromptPulse 1.3s infinite ease-in-out;
+    }
+
+    .center-dice-overlay.ready-to-roll:active {
+      transform: translate(-50%, -50%) scale(0.94);
+    }
+
+    .center-dice-overlay.rolled {
       pointer-events: none;
-      z-index: 25;
+      background: rgba(28, 18, 12, 0.55);
+      border: 1px solid rgba(201, 158, 103, 0.25);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    @keyframes dicePromptPulse {
+      0%, 100% {
+        transform: translate(-50%, -50%) scale(1);
+        box-shadow: 0 0 16px rgba(250, 204, 21, 0.55), inset 0 0 8px rgba(250, 204, 21, 0.2);
+      }
+      50% {
+        transform: translate(-50%, -50%) scale(1.07);
+        box-shadow: 0 0 28px rgba(250, 204, 21, 0.95), inset 0 0 14px rgba(250, 204, 21, 0.35);
+      }
+    }
+
+    /* تاس گرافیکی نقطه‌دار */
+    .die-cube {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 65%, #cbd5e1 100%);
+      border-radius: 10px;
+      border: 1.5px solid #94a3b8;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65), inset 0 1.5px 2px #ffffff;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 6px;
+      gap: 2px;
+      transition: opacity 0.22s ease, transform 0.25s ease;
+    }
+
+    .center-dice-overlay.ready-to-roll .die-cube {
+      border-color: var(--gold-accent);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7), 0 0 10px rgba(250, 204, 21, 0.6);
+    }
+
+    .die-cube.used {
+      opacity: 0.32;
+      transform: scale(0.88);
+    }
+
+    .die-cube.rolling {
+      animation: tumbleDie 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes tumbleDie {
+      0% { transform: rotate(0deg) scale(0.9); }
+      25% { transform: rotate(-28deg) scale(1.18); }
+      55% { transform: rotate(24deg) scale(1.15); }
+      80% { transform: rotate(-12deg) scale(1.05); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .pip {
+      width: 100%;
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .valid-target-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 9999px;
-      background: #fef08a;
-      border: 2px solid #ca8a04;
-      box-shadow: 0 0 8px #facc15;
-    }
-
-    .bear-off-valid {
-      cursor: pointer;
-      border-color: #facc15 !important;
-      background: rgba(250, 204, 21, 0.22) !important;
-      box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
-      animation: pulseYellowTarget 1.1s infinite ease-in-out;
-    }
-
-    @keyframes pulseYellowTarget {
-      0%, 100% { opacity: 0.72; transform: scale(0.98); }
-      50% { opacity: 1; transform: scale(1.01); }
-    }
-
-    /* انیمیشن تاس */
-    @keyframes diceShake {
-      0% { transform: rotate(0deg) scale(1); }
-      25% { transform: rotate(-16deg) scale(1.1); }
-      50% { transform: rotate(14deg) scale(1.12); }
-      75% { transform: rotate(-10deg) scale(1.06); }
-      100% { transform: rotate(0deg) scale(1); }
-    }
-
-    .dice-rolling {
-      animation: diceShake 0.38s ease-in-out;
-    }
-
-    .die-face {
-      background: linear-gradient(145deg, #ffffff 0%, #e7e2d8 100%);
-      border: 2px solid #b8ab96;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 2px 3px #ffffff;
-    }
-
-    .die-used {
-      opacity: 0.38;
-      transform: scale(0.9);
-      filter: grayscale(0.6);
-    }
-
-    .pip {
+    .pip-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #1c1917;
-      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6);
+      background: radial-gradient(circle at 35% 35%, #334155, #090d16);
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8);
     }
 
-    .pip-red {
-      background: #b91c1c;
+    .pip-dot.red {
+      background: radial-gradient(circle at 35% 35%, #ef4444, #991b1b);
+    }
+
+    /* مهره‌ها */
+    .checker {
+      position: absolute;
+      border-radius: 50%;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+      z-index: 10;
+    }
+
+    .checker.white {
+      background: radial-gradient(circle at 32% 30%, #ffffff 0%, #e2e8f0 60%, #94a3b8 100%);
+      border: 1.5px solid #64748b;
+      color: #1e293b;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.55), inset 0 1px 2px #ffffff;
+    }
+
+    .checker.black {
+      background: radial-gradient(circle at 32% 30%, #475569 0%, #1e293b 55%, #090d16 100%);
+      border: 1.5px solid #94a3b8;
+      color: #f8fafc;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+    }
+
+    .checker.selected {
+      box-shadow: 0 0 0 3px var(--gold-accent), 0 0 14px var(--gold-glow);
+      transform: scale(1.07);
+      z-index: 20;
+    }
+
+    .bar-checker {
+      position: relative !important;
+      top: auto !important;
+      bottom: auto !important;
+    }
+
+    /* نشانگر زرد طلایی هم‌تراز با سطح مهره */
+    .target-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 2.5px solid var(--gold-accent);
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.42) 0%, rgba(250, 204, 21, 0.12) 65%, transparent 100%);
+      box-shadow: 0 0 12px var(--gold-glow), inset 0 0 6px var(--gold-glow);
+      z-index: 18;
+      pointer-events: none;
+      animation: pulseGold 1.1s infinite ease-in-out;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .target-ring::after {
+      content: "";
+      width: 30%;
+      height: 30%;
+      border-radius: 50%;
+      background: #fef08a;
+      box-shadow: 0 0 6px #facc15;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { transform: scale(0.95); opacity: 0.92; }
+      50% { transform: scale(1.04); opacity: 1; }
     }
   </style>
 </head>
-<body class="flex flex-col items-center justify-between p-2 sm:p-4">
-
-  <!-- هدر و نوار کنترل بالا -->
-  <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 bg-stone-900/80 border border-amber-900/50 rounded-2xl px-3 py-2.5 sm:px-5 shadow-lg backdrop-blur-sm">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-amber-600/20 border border-amber-500/40 flex items-center justify-center text-xl">
-        🎲
+<body>
+  <div class="app-container">
+    <!-- هدر وضعیت بازی -->
+    <div class="top-bar">
+      <div id="badge-white" class="player-badge active">
+        <span class="badge-dot white"></span>
+        <span>سفید (<span id="off-white">0</span>/15)</span>
       </div>
-      <div>
-        <h1 class="text-base sm:text-lg font-extrabold text-amber-200 leading-tight">تخته نرد کلاسیک</h1>
-        <p class="text-[11px] sm:text-xs text-stone-400">نسخه آزمایشی دونفره (مناسب وب و تلگرام)</p>
+      <div id="status-text" class="status-text">نوبت سفید: روی تاس بزنید</div>
+      <div id="badge-black" class="player-badge">
+        <span class="badge-dot black"></span>
+        <span>سیاه (<span id="off-black">0</span>/15)</span>
       </div>
+      <button id="btn-reset" class="btn-reset" title="شروع مجدد">↻</button>
     </div>
 
-    <!-- نشانگر نوبت فعلی -->
-    <div id="turnBadge" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-stone-800 border border-stone-700 shadow-inner">
-      <span id="turnDot" class="w-3.5 h-3.5 rounded-full checker-white inline-block"></span>
-      <span id="turnText" class="text-xs sm:text-sm font-bold text-amber-100">نوبت بازیکن سفید</span>
-    </div>
+    <!-- صفحه اصلی تخته نرد -->
+    <div class="board-wrapper">
+      <div id="board" class="board">
+        <!-- دو تاس نمادین وسط تخته -->
+        <div id="center-dice" class="center-dice-overlay ready-to-roll" title="برای ریختن تاس لمس کنید"></div>
 
-    <!-- دکمه‌های ابزار -->
-    <div class="flex items-center gap-1.5 sm:gap-2">
-      <button id="soundToggleBtn" onclick="toggleSound()" title="صدا" class="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-amber-200 text-sm transition">
-        🔊
-      </button>
-      <button onclick="toggleHelpModal(true)" class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-amber-200 text-xs sm:text-sm font-medium transition">
-        راهنمای سریع
-      </button>
-      <button onclick="resetGame()" class="px-3 py-2 rounded-xl bg-amber-700 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow transition">
-        شروع مجدد
-      </button>
-    </div>
-  </header>
-
-  <!-- نوار پیام وضعیت و کنترل تاس -->
-  <section class="w-full max-w-5xl my-2 flex flex-col sm:flex-row items-center justify-between gap-2 bg-stone-900/70 border border-stone-800 rounded-2xl px-4 py-2.5">
-    <div id="statusMessage" class="text-xs sm:text-sm text-amber-100/95 font-medium text-center sm:text-right">
-      برای شروع بازی، دکمه «ریختن تاس» را بزنید.
-    </div>
-
-    <div class="flex items-center gap-3">
-      <!-- نمایش تاس‌ها -->
-      <div id="diceContainer" class="flex items-center gap-2 min-h-[44px]" dir="ltr">
-        <!-- تاس‌ها با جاوااسکریپت رندر می‌شوند -->
-      </div>
-
-      <!-- دکمه ریختن تاس -->
-      <button id="rollBtn" onclick="rollDice()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-950/50 transition flex items-center gap-1.5">
-        <span>🎲</span>
-        <span>ریختن تاس</span>
-      </button>
-
-      <!-- دکمه رد کردن نوبت وقتی حرکتی نیست -->
-      <button id="passBtn" onclick="passTurn()" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-600 active:scale-95 text-white font-bold text-xs sm:text-sm shadow transition">
-        حرکتی نیست (رد کردن)
-      </button>
-    </div>
-  </section>
-
-  <!-- بدنه اصلی تخته نرد -->
-  <main class="w-full max-w-5xl flex-1 flex items-center justify-center my-1">
-    <div class="wood-frame w-full rounded-2xl p-2 sm:p-3.5">
-      <div class="flex items-stretch gap-1.5 sm:gap-2.5 h-[430px] sm:h-[520px]" dir="ltr">
-
-        <!-- سینی خارج کردن مهره‌ها (Bear-off Tray) سمت چپ -->
-        <div class="bear-off-tray w-11 sm:w-14 rounded-xl flex flex-col justify-between p-1.5">
-          <!-- خانه خروج مهره‌های سفید (بالا چپ - چون حرکت سفید به سمت خانه ۱ است) -->
-          <div id="bearOff-white" onclick="handleBearOffClick('white')" class="flex-1 rounded-lg border border-amber-500/20 bg-stone-950/40 flex flex-col items-center justify-start p-1 gap-0.5 relative overflow-hidden transition">
-            <span class="text-[9px] sm:text-[10px] text-stone-400 font-bold mb-0.5">خروج سفید</span>
-            <div id="bearOffCheckers-white" class="w-full flex flex-col items-center gap-[2px]"></div>
-          </div>
-
-          <div class="h-2"></div>
-
-          <!-- خانه خروج مهره‌های سیاه (پایین چپ - چون حرکت سیاه به سمت خانه ۲۴ است) -->
-          <div id="bearOff-black" onclick="handleBearOffClick('black')" class="flex-1 rounded-lg border border-amber-500/20 bg-stone-950/40 flex flex-col items-center justify-end p-1 gap-0.5 relative overflow-hidden transition">
-            <div id="bearOffCheckers-black" class="w-full flex flex-col-reverse items-center gap-[2px]"></div>
-            <span class="text-[9px] sm:text-[10px] text-stone-400 font-bold mt-0.5">خروج سیاه</span>
-          </div>
+        <!-- نیمه چپ تخته (خانه‌های 13 تا 18 بالا، 12 تا 7 پایین) -->
+        <div class="half-board" id="left-half">
+          <div class="row-points" id="top-left"></div>
+          <div class="row-points" id="bottom-left"></div>
         </div>
 
-        <!-- زمین اصلی بازی (۲ نیمه + بار وسط) -->
-        <div class="board-surface flex-1 rounded-xl grid grid-cols-[1fr_36px_1fr] sm:grid-cols-[1fr_48px_1fr] overflow-hidden border-2 border-[#3b1e0c]">
+        <!-- بار وسط -->
+        <div class="center-bar">
+          <div class="bar-slot" id="bar-black" title="مهره‌های زده‌شده سیاه"></div>
+          <div class="bar-slot" id="bar-white" title="مهره‌های زده‌شده سفید"></div>
+        </div>
 
-          <!-- نیمه چپ تخته (خانه‌های ۱۳ تا ۱۸ بالا | ۱۲ تا ۷ پایین) -->
-          <div class="flex flex-col justify-between">
-            <!-- ردیف بالا چپ: ۱۳ تا ۱۸ -->
-            <div id="quadrant-top-left" class="grid grid-cols-6 h-[47%]"></div>
-            <!-- ردیف پایین چپ: ۱۲ تا ۷ -->
-            <div id="quadrant-bottom-left" class="grid grid-cols-6 h-[47%]"></div>
-          </div>
-
-          <!-- بار وسط (محل مهره‌های خورده‌شده) -->
-          <div class="center-bar flex flex-col items-center justify-between py-3 px-1 relative">
-            <div class="text-[9px] text-amber-300/60 font-bold tracking-tighter">بار</div>
-
-            <!-- مهره‌های خورده‌شده سفید -->
-            <div id="bar-white" onclick="handleBarClick('white')" class="flex flex-col items-center gap-1 min-h-[70px] justify-center w-full rounded-lg transition"></div>
-
-            <div class="w-4 h-[2px] bg-amber-900/60 rounded"></div>
-
-            <!-- مهره‌های خورده‌شده سیاه -->
-            <div id="bar-black" onclick="handleBarClick('black')" class="flex flex-col items-center gap-1 min-h-[70px] justify-center w-full rounded-lg transition"></div>
-
-            <div class="text-[9px] text-amber-300/60 font-bold tracking-tighter">وسط</div>
-          </div>
-
-          <!-- نیمه راست تخته (خانه‌های ۱۹ تا ۲۴ بالا | ۶ تا ۱ پایین) -->
-          <div class="flex flex-col justify-between">
-            <!-- ردیف بالا راست: ۱۹ تا ۲۴ (خانه سیاه) -->
-            <div id="quadrant-top-right" class="grid grid-cols-6 h-[47%]"></div>
-            <!-- ردیف پایین راست: ۶ تا ۱ (خانه سفید) -->
-            <div id="quadrant-bottom-right" class="grid grid-cols-6 h-[47%]"></div>
-          </div>
-
+        <!-- نیمه راست تخته (خانه‌های 19 تا 24 بالا، 6 تا 1 پایین) -->
+        <div class="half-board" id="right-half">
+          <div id="bearoff-black" class="bear-off-zone top-right">خروج</div>
+          <div class="row-points" id="top-right"></div>
+          <div class="row-points" id="bottom-right"></div>
+          <div id="bearoff-white" class="bear-off-zone bottom-right">خروج</div>
         </div>
       </div>
-    </div>
-  </main>
-
-  <!-- راهنمای کوتاه پایین صفحه -->
-  <footer class="w-full max-w-5xl text-center text-[11px] sm:text-xs text-stone-400 py-1">
-    مسیر حرکت <span class="text-amber-200 font-bold">سفید</span>: از خانه ۲۴ به سمت خانه ۱ (پایین راست) &nbsp;|&nbsp;
-    مسیر حرکت <span class="text-stone-200 font-bold">سیاه</span>: از خانه ۱ به سمت خانه ۲۴ (بالا راست)
-  </footer>
-
-  <!-- مودال پایان بازی (اعلام برنده) -->
-  <div id="winModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-stone-900 border-2 border-amber-500/60 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
-      <div class="text-5xl mb-3">🏆</div>
-      <h2 id="winnerTitle" class="text-2xl font-extrabold text-amber-300 mb-2">سفید برنده شد!</h2>
-      <p id="winnerSubtitle" class="text-sm text-stone-300 mb-6">تمام ۱۵ مهره با موفقیت از تخته خارج شدند.</p>
-      <button onclick="resetGame()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-lg transition">
-        بازی جدید
-      </button>
-    </div>
-  </div>
-
-  <!-- مودال راهنمای سریع -->
-  <div id="helpModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-stone-900 border border-amber-800/70 rounded-3xl max-w-md w-full p-5 sm:p-6 text-right shadow-2xl">
-      <div class="flex items-center justify-between border-b border-stone-800 pb-3 mb-3">
-        <h3 class="text-lg font-extrabold text-amber-200">راهنمای سریع بازی</h3>
-        <button onclick="toggleHelpModal(false)" class="w-8 h-8 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300">✕</button>
-      </div>
-      <ul class="space-y-2.5 text-xs sm:text-sm text-stone-300 leading-relaxed">
-        <li>• <strong>نوبت و تاس:</strong> روی دکمه «ریختن تاس» بزنید. اگر جفت بیاورید، ۴ حرکت خواهید داشت.</li>
-        <li>• <strong>انتخاب و حرکت:</strong> مهره‌هایی که دورشان سبز روشن می‌شود مجاز به حرکت هستند. روی مهره بزنید تا خانه‌های مقصد با کادر سبز مشخص شوند.</li>
-        <li>• <strong>زدن مهره حریف:</strong> اگر روی خانه‌ای فقط یک مهره حریف باشد، با فرود آمدن روی آن، مهره حریف به «بار وسط» فرستاده می‌شود.</li>
-        <li>• <strong>ورود از بار:</strong> تا زمانی که مهره‌ای در بار وسط دارید، اول باید آن را وارد زمین حریف کنید.</li>
-        <li>• <strong>خارج کردن مهره‌ها:</strong> وقتی همه ۱۵ مهره شما وارد خانه خودتان (۶ خانه آخر) شدند، می‌توانید آن‌ها را از تخته خارج کنید.</li>
-      </ul>
-      <button onclick="toggleHelpModal(false)" class="mt-5 w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-bold text-sm transition">
-        متوجه شدم
-      </button>
     </div>
   </div>
 
   <script>
-    /**
-     * وضعیت کامل بازی تخته نرد
-     * شماره خانه‌ها: 1 تا 24
-     * سفید (white): از خانه 24 به سمت خانه 1 حرکت می‌کند. خانه خودی سفید: 1 تا 6
-     * سیاه (black): از خانه 1 به سمت خانه 24 حرکت می‌کند. خانه خودی سیاه: 19 تا 24
-     */
-    const state = {
-      points: Array(25).fill(null).map(() => ({ color: null, count: 0 })),
-      bar: { white: 0, black: 0 },
-      off: { white: 0, black: 0 },
-      turn: 'white', // 'white' یا 'black'
-      dice: [],      // مقادیر تاس فعلی مثلاً [3, 5] یا [4, 4, 4, 4]
-      remainingMoves: [], // حرکات باقی‌مانده از تاس
-      selectedFrom: null, // شماره خانه انتخاب‌شده (1..24) یا 'bar'
-      legalTargets: [],   // آرایه مقصدهای مجاز برای مهره انتخاب‌شده: { to: number|'off', dieUsed: number }
-      hasRolled: false,
-      soundEnabled: true,
-      gameOver: false
-    };
+    // اتصال به Telegram WebApp SDK
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#1c120c');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#1c120c');
+    }
 
-    // --- سیستم تولید افکت صوتی سبک با Web Audio API (بدون نیاز به فایل خارجی) ---
-    let audioCtx = null;
-    function playSound(type) {
-      if (!state.soundEnabled) return;
-      try {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
-
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-
-        if (type === 'dice') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(240, now);
-          osc.frequency.exponentialRampToValueAtTime(90, now + 0.14);
-          gain.gain.setValueAtTime(0.25, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
-          osc.start(now);
-          osc.stop(now + 0.15);
-        } else if (type === 'move') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(320, now);
-          osc.frequency.exponentialRampToValueAtTime(160, now + 0.09);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
-          osc.start(now);
-          osc.stop(now + 0.1);
-        } else if (type === 'hit') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(190, now);
-          osc.frequency.exponentialRampToValueAtTime(65, now + 0.2);
-          gain.gain.setValueAtTime(0.28, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-          osc.start(now);
-          osc.stop(now + 0.21);
-        } else if (type === 'win') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(440, now);
-          osc.frequency.setValueAtTime(554, now + 0.12);
-          osc.frequency.setValueAtTime(659, now + 0.24);
-          gain.gain.setValueAtTime(0.25, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
-          osc.start(now);
-          osc.stop(now + 0.46);
-        }
-      } catch (e) {
-        // نادیده گرفتن خطای صوتی در مرورگرهای محدود
+    function haptic(type = 'light') {
+      if (tg && tg.HapticFeedback) {
+        if (type === 'impact') tg.HapticFeedback.impactOccurred('medium');
+        else if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+        else tg.HapticFeedback.impactOccurred('light');
       }
     }
 
-    function toggleSound() {
-      state.soundEnabled = !state.soundEnabled;
-      document.getElementById('soundToggleBtn').textContent = state.soundEnabled ? '🔊' : '🔇';
+    // چیدمان استاندارد ۲۴ خانه تخته نرد (1 تا 24)
+    // سفید از 24 به سمت 1 حرکت می‌کند | سیاه از 1 به سمت 24 حرکت می‌کند
+    let state = {};
+
+    // الگوی نقطه‌های روی تاس در شبکه 3x3 (خانه‌های 1 تا 9)
+    const PIP_PATTERNS = {
+      1: [5],
+      2: [3, 7],
+      3: [3, 5, 7],
+      4: [1, 3, 7, 9],
+      5: [1, 3, 5, 7, 9],
+      6: [1, 3, 4, 6, 7, 9]
+    };
+
+    function createDieHTML(val, used = false, rolling = false) {
+      const pips = PIP_PATTERNS[val] || [5];
+      let cells = '';
+      for (let i = 1; i <= 9; i++) {
+        if (pips.includes(i)) {
+          const isRed = val === 1 || val === 4;
+          cells += `<span class="pip"><span class="pip-dot ${isRed ? 'red' : ''}"></span></span>`;
+        } else {
+          cells += `<span class="pip"></span>`;
+        }
+      }
+      return `<div class="die-cube ${used ? 'used' : ''} ${rolling ? 'rolling' : ''}">${cells}</div>`;
     }
 
-    function toggleHelpModal(show) {
-      const modal = document.getElementById('helpModal');
-      modal.classList.toggle('hidden', !show);
-      modal.classList.toggle('flex', show);
+    function initGame() {
+      const points = Array.from({ length: 25 }, () => ({ color: null, count: 0 }));
+      // چیدمان اولیه سفید
+      points[24] = { color: 'white', count: 2 };
+      points[13] = { color: 'white', count: 5 };
+      points[8]  = { color: 'white', count: 3 };
+      points[6]  = { color: 'white', count: 5 };
+
+      // چیدمان اولیه سیاه
+      points[1]  = { color: 'black', count: 2 };
+      points[12] = { color: 'black', count: 5 };
+      points[17] = { color: 'black', count: 3 };
+      points[19] = { color: 'black', count: 5 };
+
+      state = {
+        points,
+        bar: { white: 0, black: 0 },
+        off: { white: 0, black: 0 },
+        turn: 'white',
+        dice: [],
+        availableMoves: [],
+        selectedFrom: null,
+        gameOver: false
+      };
+
+      buildBoardDOM();
+      renderDice(false);
+      render();
+      updateStatus('نوبت سفید: روی تاس بزنید');
     }
 
-    // --- چیدمان استاندارد اولیه تخته نرد ---
-    function initBoardSetup() {
-      state.points = Array(25).fill(null).map(() => ({ color: null, count: 0 }));
+    function buildBoardDOM() {
+      const topLeft = document.getElementById('top-left');
+      const topRight = document.getElementById('top-right');
+      const bottomLeft = document.getElementById('bottom-left');
+      const bottomRight = document.getElementById('bottom-right');
 
-      // مهره‌های سفید (حرکت از 24 به 1)
-      setPoint(24, 'white', 2);
-      setPoint(13, 'white', 5);
-      setPoint(8, 'white', 3);
-      setPoint(6, 'white', 5);
+      topLeft.innerHTML = '';
+      topRight.innerHTML = '';
+      bottomLeft.innerHTML = '';
+      bottomRight.innerHTML = '';
 
-      // مهره‌های سیاه (حرکت از 1 به 24)
-      setPoint(1, 'black', 2);
-      setPoint(12, 'black', 5);
-      setPoint(17, 'black', 3);
-      setPoint(19, 'black', 5);
-
-      state.bar = { white: 0, black: 0 };
-      state.off = { white: 0, black: 0 };
-      state.turn = 'white';
-      state.dice = [];
-      state.remainingMoves = [];
-      state.selectedFrom = null;
-      state.legalTargets = [];
-      state.hasRolled = false;
-      state.gameOver = false;
+      // بالا چپ: 13 تا 18
+      for (let i = 13; i <= 18; i++) topLeft.appendChild(createPointEl(i, 'top'));
+      // بالا راست: 19 تا 24
+      for (let i = 19; i <= 24; i++) topRight.appendChild(createPointEl(i, 'top'));
+      // پایین چپ: 12 تا 7
+      for (let i = 12; i >= 7; i--) bottomLeft.appendChild(createPointEl(i, 'bottom'));
+      // پایین راست: 6 تا 1
+      for (let i = 6; i >= 1; i--) bottomRight.appendChild(createPointEl(i, 'bottom'));
     }
 
-    function setPoint(index, color, count) {
-      state.points[index] = { color, count };
+    function createPointEl(index, position) {
+      const div = document.createElement('div');
+      div.className = `point ${position}`;
+      div.dataset.point = index;
+
+      const isDark = index % 2 === 1;
+      const fill = isDark ? 'var(--point-dark)' : 'var(--point-light)';
+      const pointsAttr = position === 'top' ? '0,0 100,0 50,100' : '0,100 100,100 50,0';
+
+      div.innerHTML = `
+        <svg class="triangle" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <polygon points="${pointsAttr}" fill="${fill}" opacity="0.92"></polygon>
+        </svg>
+      `;
+
+      div.addEventListener('click', () => handlePointClick(index));
+      return div;
     }
 
-    function resetGame() {
-      document.getElementById('winModal').classList.add('hidden');
-      document.getElementById('winModal').classList.remove('flex');
-      initBoardSetup();
-      updateUI('بازی جدید شروع شد. بازیکن سفید تاس بریزد.');
-    }
-
-    // --- ریختن تاس ---
     function rollDice() {
-      if (state.hasRolled || state.gameOver) return;
+      if (state.gameOver || state.availableMoves.length > 0) return;
+      haptic('impact');
 
-      playSound('dice');
       const d1 = Math.floor(Math.random() * 6) + 1;
       const d2 = Math.floor(Math.random() * 6) + 1;
 
-      state.dice = [d1, d2];
-      state.remainingMoves = (d1 === d2) ? [d1, d1, d1, d1] : [d1, d2];
-      state.hasRolled = true;
-      state.selectedFrom = null;
-      state.legalTargets = [];
-
-      renderDice(true);
-
-      // بررسی اینکه آیا اصلاً حرکت قانونی وجود دارد یا خیر
-      if (!hasAnyLegalMove(state.turn)) {
-        const playerName = state.turn === 'white' ? 'سفید' : 'سیاه';
-        updateUI(`تاس ${d1} و ${d2} آمد، اما هیچ حرکت مجازی برای ${playerName} وجود ندارد!`);
+      if (d1 === d2) {
+        state.availableMoves = [d1, d1, d1, d1];
+        state.dice = [
+          { val: d1, used: false },
+          { val: d1, used: false },
+          { val: d1, used: false },
+          { val: d1, used: false }
+        ];
       } else {
-        const doubleText = (d1 === d2) ? ' (جفت آوردید! ۴ حرکت دارید)' : '';
-        updateUI(`تاس ${d1} و ${d2} آمد${doubleText}. یک مهره انتخاب کنید.`);
-        // اگر مهره‌ای در بار وسط باشد، خودکار انتخابش کن تا کار کاربر راحت‌تر شود
-        if (state.bar[state.turn] > 0) {
-          selectSource('bar');
-        }
+        state.availableMoves = [d1, d2];
+        state.dice = [
+          { val: d1, used: false },
+          { val: d2, used: false }
+        ];
       }
+
+      state.selectedFrom = null;
+      renderDice(true);
+      checkAutoSkipOrSelect();
+      render();
     }
 
-    // --- بررسی قوانین حرکت ---
-    function isPointOpenFor(pointIdx, player) {
-      if (pointIdx < 1 || pointIdx > 24) return false;
-      const pt = state.points[pointIdx];
-      return !pt.color || pt.color === player || pt.count <= 1;
-    }
-
-    function canBearOff(player) {
-      if (state.bar[player] > 0) return false;
-      if (player === 'white') {
-        // تمام مهره‌های سفید باید در خانه‌های 1 تا 6 باشند
+    function canBearOff(color) {
+      if (state.bar[color] > 0) return false;
+      if (color === 'white') {
         for (let i = 7; i <= 24; i++) {
           if (state.points[i].color === 'white' && state.points[i].count > 0) return false;
         }
         return true;
       } else {
-        // تمام مهره‌های سیاه باید در خانه‌های 19 تا 24 باشند
         for (let i = 1; i <= 18; i++) {
           if (state.points[i].color === 'black' && state.points[i].count > 0) return false;
         }
@@ -517,111 +631,129 @@
       }
     }
 
-    // بررسی اینکه آیا مهره‌ای در خانه‌های دورتر (عقب‌تر) داخل خانه خودی هست یا نه (برای خارج کردن با تاس بزرگ‌تر)
-    function hasCheckersFurtherBack(player, fromPoint) {
-      if (player === 'white') {
-        for (let i = fromPoint + 1; i <= 6; i++) {
-          if (state.points[i].color === 'white' && state.points[i].count > 0) return true;
-        }
-      } else {
-        for (let i = 19; i < fromPoint; i++) {
-          if (state.points[i].color === 'black' && state.points[i].count > 0) return true;
-        }
-      }
-      return false;
-    }
+    function getLegalDestinations(from) {
+      const color = state.turn;
+      const opp = color === 'white' ? 'black' : 'white';
+      const uniqueDice = [...new Set(state.availableMoves)];
+      const destinations = [];
 
-    // محاسبه تمام مقصدهای مجاز از یک مبدا مشخص ('bar' یا شماره خانه 1..24)
-    function getValidTargetsFrom(from, player) {
-      if (!state.hasRolled || state.remainingMoves.length === 0) return [];
-
-      // اگر مهره‌ای در بار وسط است، فقط حرکت از بار مجاز است
-      if (state.bar[player] > 0 && from !== 'bar') return [];
-      if (from === 'bar' && state.bar[player] === 0) return [];
-
-      if (from !== 'bar') {
-        const pt = state.points[from];
-        if (pt.color !== player || pt.count === 0) return [];
-      }
-
-      const uniqueDice = [...new Set(state.remainingMoves)];
-      const targets = [];
+      if (state.bar[color] > 0 && from !== 'bar') return [];
 
       for (const die of uniqueDice) {
+        let target;
         if (from === 'bar') {
-          const entryPoint = (player === 'white') ? (25 - die) : die;
-          if (isPointOpenFor(entryPoint, player)) {
-            targets.push({ to: entryPoint, dieUsed: die });
-          }
+          target = color === 'white' ? 25 - die : die;
         } else {
-          const rawTarget = (player === 'white') ? (from - die) : (from + die);
+          target = color === 'white' ? from - die : from + die;
+        }
 
-          // حرکت عادی داخل تخته
-          if (rawTarget >= 1 && rawTarget <= 24) {
-            if (isPointOpenFor(rawTarget, player)) {
-              targets.push({ to: rawTarget, dieUsed: die });
-            }
+        if (target >= 1 && target <= 24) {
+          const destPt = state.points[target];
+          if (destPt.color === null || destPt.color === color || (destPt.color === opp && destPt.count === 1)) {
+            destinations.push({ to: target, die });
           }
-          // خارج کردن مهره (Bear-off)
-          else if (canBearOff(player)) {
-            if (player === 'white' && rawTarget <= 0) {
-              // اگر دقیقاً صفر شد یا تاس بزرگ‌تر بود و مهره عقب‌تری نداشت
-              if (rawTarget === 0 || !hasCheckersFurtherBack('white', from)) {
-                targets.push({ to: 'off', dieUsed: die });
-              }
-            } else if (player === 'black' && rawTarget >= 25) {
-              if (rawTarget === 25 || !hasCheckersFurtherBack('black', from)) {
-                targets.push({ to: 'off', dieUsed: die });
-              }
+        } else if (from !== 'bar' && canBearOff(color)) {
+          if (color === 'white' && target <= 0) {
+            if (target === 0 || isHighestChecker(color, from)) {
+              destinations.push({ to: 'off', die });
+            }
+          } else if (color === 'black' && target >= 25) {
+            if (target === 25 || isHighestChecker(color, from)) {
+              destinations.push({ to: 'off', die });
             }
           }
         }
       }
-
-      return targets;
+      return destinations;
     }
 
-    function hasAnyLegalMove(player) {
-      if (state.bar[player] > 0) {
-        return getValidTargetsFrom('bar', player).length > 0;
+    function isHighestChecker(color, pointIdx) {
+      if (color === 'white') {
+        for (let i = 6; i > pointIdx; i--) {
+          if (state.points[i].color === 'white' && state.points[i].count > 0) return false;
+        }
+        return true;
+      } else {
+        for (let i = 19; i < pointIdx; i++) {
+          if (state.points[i].color === 'black' && state.points[i].count > 0) return false;
+        }
+        return true;
+      }
+    }
+
+    function hasAnyLegalMove() {
+      const color = state.turn;
+      if (state.bar[color] > 0) {
+        return getLegalDestinations('bar').length > 0;
       }
       for (let i = 1; i <= 24; i++) {
-        if (state.points[i].color === player && state.points[i].count > 0) {
-          if (getValidTargetsFrom(i, player).length > 0) return true;
+        if (state.points[i].color === color && state.points[i].count > 0) {
+          if (getLegalDestinations(i).length > 0) return true;
         }
       }
       return false;
     }
 
-    // --- انتخاب مبدا و انجام حرکت ---
-    function selectSource(from) {
-      if (!state.hasRolled || state.gameOver) return;
-
-      // اگر روی همان مبدا انتخاب‌شده دوباره کلیک شد، لغو انتخاب
-      if (state.selectedFrom === from) {
-        state.selectedFrom = null;
-        state.legalTargets = [];
-        renderBoard();
+    function checkAutoSkipOrSelect() {
+      const label = state.turn === 'white' ? 'سفید' : 'سیاه';
+      if (state.availableMoves.length === 0) {
+        endTurn();
         return;
       }
-
-      const targets = getValidTargetsFrom(from, state.turn);
-      if (targets.length === 0) return;
-
-      state.selectedFrom = from;
-      state.legalTargets = targets;
-      renderBoard();
+      if (!hasAnyLegalMove()) {
+        updateStatus(`حرکتی برای ${label} نیست!`);
+        setTimeout(() => {
+          state.availableMoves = [];
+          endTurn();
+        }, 1150);
+        return;
+      }
+      if (state.bar[state.turn] > 0) {
+        state.selectedFrom = 'bar';
+        updateStatus(`مهره زده‌شده ${label} را وارد کنید`);
+      } else {
+        updateStatus(`نوبت ${label}: مهره را انتخاب کنید`);
+      }
     }
 
-    function executeMove(targetObj) {
-      const player = state.turn;
-      const opponent = player === 'white' ? 'black' : 'white';
-      const from = state.selectedFrom;
-      const { to, dieUsed } = targetObj;
+    function handlePointClick(index) {
+      if (state.gameOver || state.availableMoves.length === 0) return;
+      const color = state.turn;
 
-      // 1. کم کردن مهره از مبدا
+      if (state.selectedFrom !== null) {
+        const legal = getLegalDestinations(state.selectedFrom);
+        const match = legal.find(m => m.to === index);
+        if (match) {
+          executeMove(state.selectedFrom, index, match.die);
+          return;
+        }
+      }
+
+      if (state.bar[color] === 0 && state.points[index].color === color && state.points[index].count > 0) {
+        const legal = getLegalDestinations(index);
+        if (legal.length > 0) {
+          state.selectedFrom = state.selectedFrom === index ? null : index;
+          haptic('light');
+          render();
+        }
+      }
+    }
+
+    function handleBearOffClick() {
+      if (state.gameOver || state.selectedFrom === null) return;
+      const legal = getLegalDestinations(state.selectedFrom);
+      const match = legal.find(m => m.to === 'off');
+      if (match) {
+        executeMove(state.selectedFrom, 'off', match.die);
+      }
+    }
+
+    function executeMove(from, to, usedDie) {
+      const color = state.turn;
+      const opp = color === 'white' ? 'black' : 'white';
+
       if (from === 'bar') {
-        state.bar[player]--;
+        state.bar[color]--;
       } else {
         state.points[from].count--;
         if (state.points[from].count === 0) {
@@ -629,356 +761,188 @@
         }
       }
 
-      // 2. اضافه کردن مهره به مقصد
-      let hitOccurred = false;
       if (to === 'off') {
-        state.off[player]++;
+        state.off[color]++;
+        haptic('success');
       } else {
-        const destPt = state.points[to];
-        // بررسی زدن تک‌مهره حریف
-        if (destPt.color === opponent && destPt.count === 1) {
-          destPt.color = player;
-          destPt.count = 1;
-          state.bar[opponent]++;
-          hitOccurred = true;
+        const dest = state.points[to];
+        if (dest.color === opp && dest.count === 1) {
+          dest.count = 0;
+          state.bar[opp]++;
+          haptic('impact');
         } else {
-          destPt.color = player;
-          destPt.count++;
+          haptic('light');
         }
+        dest.color = color;
+        dest.count++;
       }
 
-      // پخش صدای مناسب
-      playSound(hitOccurred ? 'hit' : 'move');
+      const moveIdx = state.availableMoves.indexOf(usedDie);
+      if (moveIdx > -1) state.availableMoves.splice(moveIdx, 1);
 
-      // 3. مصرف کردن تاس استفاده‌شده
-      const dieIdx = state.remainingMoves.indexOf(dieUsed);
-      if (dieIdx !== -1) {
-        state.remainingMoves.splice(dieIdx, 1);
-      }
+      const dieObj = state.dice.find(d => !d.used && d.val === usedDie);
+      if (dieObj) dieObj.used = true;
 
       state.selectedFrom = null;
-      state.legalTargets = [];
 
-      // 4. بررسی شرط برد
-      if (state.off[player] === 15) {
+      if (state.off[color] === 15) {
         state.gameOver = true;
-        playSound('win');
-        renderBoard();
+        const winner = color === 'white' ? 'سفید' : 'سیاه';
+        updateStatus(`🏆 بازیکن ${winner} برنده شد!`);
+        haptic('success');
         renderDice(false);
-        const winnerName = player === 'white' ? 'سفید' : 'سیاه';
-        document.getElementById('winnerTitle').textContent = `${winnerName} برنده شد!`;
-        document.getElementById('winModal').classList.remove('hidden');
-        document.getElementById('winModal').classList.add('flex');
-        updateUI(`تبریک! بازیکن ${winnerName} برنده بازی شد.`);
+        render();
         return;
       }
 
-      // 5. بررسی پایان نوبت یا ادامه حرکات
-      if (state.remainingMoves.length === 0) {
-        endTurn();
-      } else if (!hasAnyLegalMove(player)) {
-        const playerName = player === 'white' ? 'سفید' : 'سیاه';
-        updateUI(hitOccurred
-          ? `مهره حریف زده شد! اما دیگر حرکت مجازی برای ${playerName} باقی نمانده است.`
-          : `دیگر حرکت مجازی با تاس‌های باقی‌مانده برای ${playerName} وجود ندارد.`);
-      } else {
-        // اگر هنوز مهره‌ای در بار مانده، دوباره انتخابش کن
-        if (state.bar[player] > 0) {
-          selectSource('bar');
-        }
-        updateUI(hitOccurred
-          ? `مهره حریف زده شد و به بار رفت! حرکت بعدی را انجام دهید.`
-          : `حرکت انجام شد. ${state.remainingMoves.length} حرکت دیگر باقی مانده است.`);
-      }
+      renderDice(false);
+      checkAutoSkipOrSelect();
+      render();
     }
 
     function endTurn() {
       state.turn = state.turn === 'white' ? 'black' : 'white';
-      state.hasRolled = false;
       state.dice = [];
-      state.remainingMoves = [];
+      state.availableMoves = [];
       state.selectedFrom = null;
-      state.legalTargets = [];
-
-      const nextName = state.turn === 'white' ? 'سفید' : 'سیاه';
-      updateUI(`نوبت بازیکن ${nextName} است. دکمه «ریختن تاس» را بزنید.`);
-    }
-
-    function passTurn() {
-      if (!state.hasRolled || hasAnyLegalMove(state.turn)) return;
-      endTurn();
-    }
-
-    // --- رویدادهای کلیک روی اجزای تخته ---
-    function handlePointClick(pointIdx) {
-      if (!state.hasRolled || state.gameOver) return;
-
-      // اگر این خانه جزو مقصدهای مجاز مهره انتخاب‌شده است، حرکت را انجام بده
-      const matchedTarget = state.legalTargets.find(t => t.to === pointIdx);
-      if (matchedTarget) {
-        executeMove(matchedTarget);
-        return;
-      }
-
-      // در غیر این صورت، اگر مهره بازیکن فعلی اینجاست، انتخابش کن
-      const pt = state.points[pointIdx];
-      if (pt.color === state.turn && pt.count > 0) {
-        selectSource(pointIdx);
-      }
-    }
-
-    function handleBarClick(color) {
-      if (!state.hasRolled || state.gameOver) return;
-      if (color === state.turn && state.bar[color] > 0) {
-        selectSource('bar');
-      }
-    }
-
-    function handleBearOffClick(color) {
-      if (!state.hasRolled || state.gameOver) return;
-      if (color !== state.turn) return;
-      const offTarget = state.legalTargets.find(t => t.to === 'off');
-      if (offTarget) {
-        executeMove(offTarget);
-      }
-    }
-
-    // --- رندر کردن رابط کاربری ---
-    function updateUI(message) {
-      if (message) {
-        document.getElementById('statusMessage').textContent = message;
-      }
-
-      // به‌روزرسانی نشانگر نوبت
-      const turnDot = document.getElementById('turnDot');
-      const turnText = document.getElementById('turnText');
-      if (state.turn === 'white') {
-        turnDot.className = 'w-3.5 h-3.5 rounded-full checker-white inline-block';
-        turnText.textContent = 'نوبت بازیکن سفید';
-      } else {
-        turnDot.className = 'w-3.5 h-3.5 rounded-full checker-black inline-block';
-        turnText.textContent = 'نوبت بازیکن سیاه';
-      }
-
-      // دکمه‌های تاس و رد کردن نوبت
-      const rollBtn = document.getElementById('rollBtn');
-      const passBtn = document.getElementById('passBtn');
-
-      rollBtn.disabled = state.hasRolled || state.gameOver;
-
-      const stuckAfterRoll = state.hasRolled && !state.gameOver && state.remainingMoves.length > 0 && !hasAnyLegalMove(state.turn);
-      passBtn.classList.toggle('hidden', !stuckAfterRoll);
-
+      const label = state.turn === 'white' ? 'سفید' : 'سیاه';
+      updateStatus(`نوبت ${label}: روی تاس بزنید`);
       renderDice(false);
-      renderBoard();
+      render();
     }
 
-    // رندر گرافیکی تاس‌ها با نقطه‌های واقعی (Pips)
+    function updateStatus(msg) {
+      document.getElementById('status-text').textContent = msg;
+    }
+
     function renderDice(animate) {
-      const container = document.getElementById('diceContainer');
-      container.innerHTML = '';
+      const container = document.getElementById('center-dice');
+      const isReadyToRoll = !state.gameOver && state.availableMoves.length === 0;
+
+      container.classList.toggle('ready-to-roll', isReadyToRoll);
+      container.classList.toggle('rolled', !isReadyToRoll);
 
       if (state.dice.length === 0) {
-        container.innerHTML = `<span class="text-xs text-stone-500 italic">تاس ریخته نشده</span>`;
+        // نمایش دو تاس نمادین آماده پرتاب در وسط تخته
+        container.innerHTML = createDieHTML(5, false, false) + createDieHTML(6, false, false);
         return;
       }
 
-      // کپی از حرکات باقی‌مانده برای تشخیص اینکه کدام تاس هنوز قابل استفاده است
-      const availableCopy = [...state.remainingMoves];
+      // نمایش تاس‌های پرتاب‌شده (در صورت جفت، هر ۴ تاس یا دو تاس اول)
+      container.innerHTML = state.dice
+        .map(d => createDieHTML(d.val, d.used, animate))
+        .join('');
+    }
 
-      // اگر جفت آمده باشد، ۴ تاس نمایش بده تا تعداد حرکات باقی‌مانده کاملاً واضح باشد
-      const displayValues = (state.dice[0] === state.dice[1])
-        ? [state.dice[0], state.dice[0], state.dice[0], state.dice[0]]
-        : [...state.dice];
+    function render() {
+      document.getElementById('badge-white').classList.toggle('active', state.turn === 'white');
+      document.getElementById('badge-black').classList.toggle('active', state.turn === 'black');
+      document.getElementById('off-white').textContent = state.off.white;
+      document.getElementById('off-black').textContent = state.off.black;
 
-      displayValues.forEach((val) => {
-        const idxInAvail = availableCopy.indexOf(val);
-        const isAvailable = idxInAvail !== -1;
-        if (isAvailable) {
-          availableCopy.splice(idxInAvail, 1);
-        }
+      const legalDestinations = state.selectedFrom !== null ? getLegalDestinations(state.selectedFrom) : [];
+      const targetPoints = new Set(legalDestinations.filter(d => d.to !== 'off').map(d => d.to));
+      const canOffNow = legalDestinations.some(d => d.to === 'off');
 
-        const dieEl = document.createElement('div');
-        dieEl.className = `die-face w-10 h-10 sm:w-11 sm:h-11 rounded-xl p-1.5 grid grid-cols-3 grid-rows-3 place-items-center transition ${animate ? 'dice-rolling' : ''} ${!isAvailable ? 'die-used' : ''}`;
+      const bearWhite = document.getElementById('bearoff-white');
+      const bearBlack = document.getElementById('bearoff-black');
+      bearWhite.classList.toggle('visible', canOffNow && state.turn === 'white');
+      bearBlack.classList.toggle('visible', canOffNow && state.turn === 'black');
 
-        // الگوی نقطه‌های تاس 1 تا 6
-        const pipMaps = {
-          1: [4],
-          2: [0, 8],
-          3: [0, 4, 8],
-          4: [0, 2, 6, 8],
-          5: [0, 2, 4, 6, 8],
-          6: [0, 2, 3, 5, 6, 8]
-        };
+      const samplePoint = document.querySelector('.point');
+      if (!samplePoint) return;
+      const ptRect = samplePoint.getBoundingClientRect();
+      const checkerSize = Math.min(ptRect.width * 0.86, ptRect.height / 5.2, 42);
 
-        for (let cell = 0; cell < 9; cell++) {
-          const slot = document.createElement('div');
-          if (pipMaps[val].includes(cell)) {
-            const pip = document.createElement('span');
-            pip.className = `pip ${(val === 1 || val === 4) ? 'pip-red' : ''}`;
-            slot.appendChild(pip);
+      document.querySelectorAll('.point').forEach(ptEl => {
+        ptEl.querySelectorAll('.checker, .target-ring').forEach(el => el.remove());
+
+        const idx = Number(ptEl.dataset.point);
+        const isTop = ptEl.classList.contains('top');
+        const data = state.points[idx];
+        const maxVisible = 5;
+        const visibleCount = Math.min(data.count, maxVisible);
+        const stackStep = visibleCount > 1
+          ? Math.min(checkerSize * 0.88, (ptRect.height - checkerSize - 4) / (visibleCount - 1))
+          : 0;
+
+        for (let i = 0; i < visibleCount; i++) {
+          const checker = document.createElement('div');
+          checker.className = `checker ${data.color}`;
+          checker.style.width = `${checkerSize}px`;
+          checker.style.height = `${checkerSize}px`;
+
+          const offset = i * stackStep + 2;
+          if (isTop) checker.style.top = `${offset}px`;
+          else checker.style.bottom = `${offset}px`;
+
+          if (i === visibleCount - 1) {
+            if (data.count > maxVisible) {
+              checker.textContent = data.count;
+            }
+            if (state.selectedFrom === idx) {
+              checker.classList.add('selected');
+            }
           }
-          dieEl.appendChild(slot);
+
+          ptEl.appendChild(checker);
         }
 
-        container.appendChild(dieEl);
+        if (targetPoints.has(idx)) {
+          const ring = document.createElement('div');
+          ring.className = 'target-ring';
+          ring.style.width = `${checkerSize}px`;
+          ring.style.height = `${checkerSize}px`;
+
+          let targetOffset = 2;
+          if (data.count > 0) {
+            const effectiveIndex = data.color !== state.turn
+              ? 0
+              : Math.min(data.count, maxVisible - 1);
+            targetOffset = effectiveIndex * (stackStep || checkerSize * 0.85) + 2;
+          }
+
+          if (isTop) ring.style.top = `${targetOffset}px`;
+          else ring.style.bottom = `${targetOffset}px`;
+
+          ptEl.appendChild(ring);
+        }
       });
-    }
 
-    // رندر کامل تخته، مثلث‌ها، مهره‌ها، بار و سینی خروج
-    function renderBoard() {
-      const topLeft = document.getElementById('quadrant-top-left');     // 13..18
-      const topRight = document.getElementById('quadrant-top-right');   // 19..24
-      const botLeft = document.getElementById('quadrant-bottom-left');  // 12..7
-      const botRight = document.getElementById('quadrant-bottom-right');// 6..1
+      const barWhite = document.getElementById('bar-white');
+      const barBlack = document.getElementById('bar-black');
+      barWhite.innerHTML = '';
+      barBlack.innerHTML = '';
 
-      topLeft.innerHTML = '';
-      topRight.innerHTML = '';
-      botLeft.innerHTML = '';
-      botRight.innerHTML = '';
-
-      for (let i = 13; i <= 18; i++) topLeft.appendChild(createPointElement(i, true));
-      for (let i = 19; i <= 24; i++) topRight.appendChild(createPointElement(i, true));
-      for (let i = 12; i >= 7; i--) botLeft.appendChild(createPointElement(i, false));
-      for (let i = 6; i >= 1; i--) botRight.appendChild(createPointElement(i, false));
-
-      renderBar();
-      renderBearOff();
-    }
-
-    function createPointElement(pointIdx, isTop) {
-      const pt = state.points[pointIdx];
-      const isValidDest = state.legalTargets.some(t => t.to === pointIdx);
-      const isSelected = state.selectedFrom === pointIdx;
-      const canSelectThis = state.hasRolled && !state.gameOver && pt.color === state.turn && pt.count > 0 && getValidTargetsFrom(pointIdx, state.turn).length > 0;
-
-      const wrapper = document.createElement('div');
-      wrapper.className = `relative flex ${isTop ? 'flex-col justify-start pt-1' : 'flex-col-reverse justify-start pb-1'} items-center h-full px-[2px] ${isValidDest ? 'point-valid' : ''}`;
-      wrapper.onclick = () => handlePointClick(pointIdx);
-
-      // مثلث پس‌زمینه
-      const tri = document.createElement('div');
-      const isDarkTri = pointIdx % 2 === 1;
-      tri.className = `absolute inset-0 ${isTop ? 'triangle-top' : 'triangle-bottom'} ${isDarkTri ? 'tri-dark' : 'tri-light'} opacity-95 pointer-events-none`;
-      wrapper.appendChild(tri);
-
-      // شماره خانه (کوچک و کم‌رنگ برای کمک به یادگیری)
-      const label = document.createElement('span');
-      label.className = `text-[9px] font-bold text-stone-800/60 z-10 pointer-events-none ${isTop ? 'mb-0.5' : 'mt-0.5'}`;
-      label.textContent = pointIdx;
-      wrapper.appendChild(label);
-
-      // رندر مهره‌های روی این خانه (حداکثر ۵ مهره مجزا + عدد روی مهره بالایی در صورت بیشتر بودن)
-      const stackContainer = document.createElement('div');
-      stackContainer.className = `relative z-10 flex ${isTop ? 'flex-col' : 'flex-col-reverse'} items-center w-full`;
-
-      const maxVisible = 5;
-      const visibleCount = Math.min(pt.count, maxVisible);
-
-      for (let c = 0; c < visibleCount; c++) {
-        const isTopChecker = (c === visibleCount - 1);
-        const checker = document.createElement('div');
-
-        // اگر بیشتر از 5 مهره باشد، کمی روی هم فشرده می‌شوند
-        const overlapMargin = pt.count > 5 ? (isTop ? '-mt-2.5' : '-mb-2.5') : (isTop ? '-mt-1' : '-mb-1');
-
-        checker.className = [
-          'checker',
-          'w-7 h-7 sm:w-9 sm:h-9',
-          pt.color === 'white' ? 'checker-white' : 'checker-black',
-          c > 0 ? overlapMargin : '',
-          (isTopChecker && canSelectThis) ? 'checker-selectable' : '',
-          (isTopChecker && isSelected) ? 'checker-selected' : '',
-          'flex items-center justify-center text-[11px] font-extrabold'
-        ].join(' ');
-
-        if (isTopChecker && pt.count > maxVisible) {
-          checker.textContent = pt.count;
-          checker.classList.add(pt.color === 'white' ? 'text-stone-900' : 'text-amber-200');
-        }
-
-        stackContainer.appendChild(checker);
+      if (state.bar.white > 0) {
+        const c = document.createElement('div');
+        c.className = `checker white bar-checker ${state.selectedFrom === 'bar' && state.turn === 'white' ? 'selected' : ''}`;
+        c.style.width = `${Math.min(checkerSize, 22)}px`;
+        c.style.height = `${Math.min(checkerSize, 22)}px`;
+        c.textContent = state.bar.white > 1 ? state.bar.white : '';
+        barWhite.appendChild(c);
       }
 
-      wrapper.appendChild(stackContainer);
-
-      // نشانگر زردرنگ مقصد مجاز با ارتفاع دقیق متناسب با سطح مهره‌های آن خانه
-      if (isValidDest) {
-        const isDesktop = window.innerWidth >= 640;
-        const checkerSize = isDesktop ? 36 : 28; // معادل w-9 (36px) و w-7 (28px)
-        const overlap = pt.count > 5 ? 10 : 4;   // معادل -mt-2.5 (10px) و -mt-1 (4px)
-        const effectiveCount = Math.max(1, visibleCount); // اگر خانه خالی باشد، ارتفاع به اندازه یک مهره
-        const stackHeight = checkerSize + (effectiveCount - 1) * (checkerSize - overlap);
-
-        const indicator = document.createElement('div');
-        indicator.className = 'valid-target-indicator';
-        indicator.style.height = `${stackHeight + 6}px`;
-        if (isTop) {
-          indicator.style.top = '16px';
-        } else {
-          indicator.style.bottom = '16px';
-        }
-
-        const dot = document.createElement('span');
-        dot.className = 'valid-target-dot';
-        indicator.appendChild(dot);
-
-        wrapper.appendChild(indicator);
+      if (state.bar.black > 0) {
+        const c = document.createElement('div');
+        c.className = `checker black bar-checker ${state.selectedFrom === 'bar' && state.turn === 'black' ? 'selected' : ''}`;
+        c.style.width = `${Math.min(checkerSize, 22)}px`;
+        c.style.height = `${Math.min(checkerSize, 22)}px`;
+        c.textContent = state.bar.black > 1 ? state.bar.black : '';
+        barBlack.appendChild(c);
       }
-
-      return wrapper;
     }
 
-    function renderBar() {
-      ['white', 'black'].forEach(color => {
-        const barEl = document.getElementById(`bar-${color}`);
-        barEl.innerHTML = '';
-        const count = state.bar[color];
-        if (count === 0) return;
+    document.getElementById('center-dice').addEventListener('click', rollDice);
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      haptic('impact');
+      initGame();
+    });
+    document.getElementById('bearoff-white').addEventListener('click', handleBearOffClick);
+    document.getElementById('bearoff-black').addEventListener('click', handleBearOffClick);
+    window.addEventListener('resize', render);
 
-        const canSelect = state.hasRolled && !state.gameOver && state.turn === color && getValidTargetsFrom('bar', color).length > 0;
-        const isSelected = state.selectedFrom === 'bar' && state.turn === color;
-
-        const checker = document.createElement('div');
-        checker.className = [
-          'checker w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-xs font-extrabold',
-          color === 'white' ? 'checker-white text-stone-900' : 'checker-black text-amber-200',
-          canSelect ? 'checker-selectable' : '',
-          isSelected ? 'checker-selected' : ''
-        ].join(' ');
-
-        if (count > 1) checker.textContent = count;
-        barEl.appendChild(checker);
-      });
-    }
-
-    function renderBearOff() {
-      ['white', 'black'].forEach(color => {
-        const trayEl = document.getElementById(`bearOff-${color}`);
-        const listEl = document.getElementById(`bearOffCheckers-${color}`);
-        listEl.innerHTML = '';
-
-        const isValidOff = state.turn === color && state.legalTargets.some(t => t.to === 'off');
-        trayEl.classList.toggle('bear-off-valid', isValidOff);
-
-        const count = state.off[color];
-        for (let i = 0; i < count; i++) {
-          const chip = document.createElement('div');
-          chip.className = `w-7 sm:w-9 h-2 sm:h-2.5 rounded-sm border ${
-            color === 'white'
-              ? 'bg-amber-100 border-amber-400'
-              : 'bg-stone-800 border-stone-500'
-          }`;
-          listEl.appendChild(chip);
-        }
-      });
-    }
-
-    // اجرای اولیه هنگام بارگذاری صفحه
-    window.onload = function () {
-      initBoardSetup();
-      updateUI('خوش آمدید! بازیکن سفید برای شروع دکمه «ریختن تاس» را بزند.');
-    };
+    initGame();
   </script>
 </body>
 </html>
