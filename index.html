@@ -661,7 +661,7 @@
     <div class="menu-card-wrapper">
       <div class="menu-logo-box">
         <h1 class="menu-logo">نردینو</h1>
-        <div class="menu-subtitle">تعداد دست‌های مسابقه را انتخاب کنید</div>
+        <div class="menu-subtitle">تعداد دست‌های مسابقه با هوش مصنوعی را انتخاب کنید</div>
       </div>
 
       <div class="modes-list">
@@ -698,12 +698,12 @@
       <div id="round-modal-title" class="round-modal-title">پایان دست</div>
       <div class="round-score-board">
         <div class="score-side">
-          <span class="score-label">سفید</span>
+          <span class="score-label">شما (سفید)</span>
           <span id="modal-score-white" class="score-num">0</span>
         </div>
         <div id="modal-target-label" class="score-divider">تا ۳</div>
         <div class="score-side">
-          <span class="score-label">سیاه</span>
+          <span class="score-label">ربات (سیاه)</span>
           <span id="modal-score-black" class="score-num">0</span>
         </div>
       </div>
@@ -741,8 +741,8 @@
 
         <!-- بار وسط -->
         <div class="center-bar">
-          <div class="bar-slot" id="bar-black" title="مهره‌های زده‌شده سیاه"></div>
-          <div class="bar-slot" id="bar-white" title="مهره‌های زده‌شده سفید"></div>
+          <div class="bar-slot" id="bar-black" title="مهره‌های زده‌شده ربات"></div>
+          <div class="bar-slot" id="bar-white" title="مهره‌های زده‌شده شما"></div>
         </div>
 
         <!-- نیمه راست تخته (خانه‌های 19 تا 24 بالا، 6 تا 1 پایین) -->
@@ -790,10 +790,15 @@
       }
     }
 
+    const HUMAN_COLOR = 'white';
+    const AI_COLOR = 'black';
     const TURN_DURATION_SECONDS = 45;
+
     let state = {};
     let timerInterval = null;
     let timeLeft = TURN_DURATION_SECONDS;
+    let aiActionTimer = null;
+    let isAIThinking = false;
 
     // وضعیت مسابقه چنددستی (۱، ۳ یا ۵ دست)
     let matchState = {
@@ -811,6 +816,14 @@
       6: [1, 3, 4, 6, 7, 9]
     };
 
+    function clearAITimers() {
+      if (aiActionTimer) {
+        clearTimeout(aiActionTimer);
+        aiActionTimer = null;
+      }
+      isAIThinking = false;
+    }
+
     function toPersianDigits(num) {
       return String(num).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
     }
@@ -825,6 +838,7 @@
 
     function startMatch(targetWins) {
       haptic('impact');
+      clearAITimers();
       matchState = {
         targetWins,
         scores: { white: 0, black: 0 },
@@ -837,6 +851,7 @@
     }
 
     function returnToMenu() {
+      clearAITimers();
       stopTurnTimer();
       matchState.active = false;
       document.getElementById('round-modal').classList.remove('visible');
@@ -844,6 +859,7 @@
     }
 
     function handleRoundWin(winnerColor, reasonText = '') {
+      clearAITimers();
       state.gameOver = true;
       stopTurnTimer();
       updateTimerUI();
@@ -851,7 +867,7 @@
       matchState.scores[winnerColor]++;
       updateMatchPill();
 
-      const winnerName = winnerColor === 'white' ? 'سفید' : 'سیاه';
+      const winnerName = winnerColor === HUMAN_COLOR ? 'شما (سفید)' : 'ربات (سیاه)';
       const isMatchOver = matchState.scores[winnerColor] >= matchState.targetWins;
 
       const headerEl = document.getElementById('brand-header');
@@ -873,7 +889,9 @@
       document.getElementById('modal-target-label').textContent = `تا ${toPersianDigits(matchState.targetWins)}`;
 
       if (isMatchOver) {
-        modalTitle.textContent = `🏆 بازیکن ${winnerName} برنده کامل بازی شد!`;
+        modalTitle.textContent = winnerColor === HUMAN_COLOR
+          ? '🏆 تبریک! شما برنده کامل مسابقه شدید!'
+          : '🤖 هوش مصنوعی برنده کامل مسابقه شد!';
         modalBtn.textContent = 'بازگشت به منوی انتخاب بازی';
         modalBtn.onclick = () => {
           haptic('light');
@@ -882,7 +900,7 @@
       } else {
         modalTitle.textContent = reasonText
           ? `${reasonText} • دست به نفع ${winnerName} تمام شد`
-          : `✨ بازیکن ${winnerName} این دست را برد!`;
+          : `✨ ${winnerName} این دست را برد!`;
         modalBtn.textContent = 'شروع دست بعدی';
         modalBtn.onclick = () => {
           haptic('impact');
@@ -956,12 +974,13 @@
 
     function handleTurnTimeout() {
       state.selectedFrom = null;
-      const loser = state.turn === 'white' ? 'سفید' : 'سیاه';
-      const winnerColor = state.turn === 'white' ? 'black' : 'white';
+      const loser = state.turn === HUMAN_COLOR ? 'شما' : 'ربات';
+      const winnerColor = state.turn === HUMAN_COLOR ? AI_COLOR : HUMAN_COLOR;
       handleRoundWin(winnerColor, `⏱ پایان زمان ${loser}`);
     }
 
     function initGame() {
+      clearAITimers();
       const points = Array.from({ length: 25 }, () => ({ color: null, count: 0 }));
       points[24] = { color: 'white', count: 2 };
       points[13] = { color: 'white', count: 5 };
@@ -977,7 +996,7 @@
         points,
         bar: { white: 0, black: 0 },
         off: { white: 0, black: 0 },
-        turn: 'white',
+        turn: HUMAN_COLOR,
         dice: [],
         availableMoves: [],
         selectedFrom: null,
@@ -1035,6 +1054,11 @@
       return div;
     }
 
+    function handleUserDiceClick() {
+      if (state.turn !== HUMAN_COLOR || isAIThinking) return;
+      rollDice();
+    }
+
     function rollDice() {
       if (state.gameOver || state.availableMoves.length > 0) return;
       haptic('impact');
@@ -1064,28 +1088,41 @@
       render();
     }
 
-    function canBearOff(color) {
-      if (state.bar[color] > 0) return false;
+    function canBearOff(color, simState = state) {
+      if (simState.bar[color] > 0) return false;
       if (color === 'white') {
         for (let i = 7; i <= 24; i++) {
-          if (state.points[i].color === 'white' && state.points[i].count > 0) return false;
+          if (simState.points[i].color === 'white' && simState.points[i].count > 0) return false;
         }
         return true;
       } else {
         for (let i = 1; i <= 18; i++) {
-          if (state.points[i].color === 'black' && state.points[i].count > 0) return false;
+          if (simState.points[i].color === 'black' && simState.points[i].count > 0) return false;
         }
         return true;
       }
     }
 
-    function getLegalDestinations(from) {
-      const color = state.turn;
+    function isHighestChecker(color, pointIdx, simState = state) {
+      if (color === 'white') {
+        for (let i = 6; i > pointIdx; i--) {
+          if (simState.points[i].color === 'white' && simState.points[i].count > 0) return false;
+        }
+        return true;
+      } else {
+        for (let i = 19; i < pointIdx; i++) {
+          if (simState.points[i].color === 'black' && simState.points[i].count > 0) return false;
+        }
+        return true;
+      }
+    }
+
+    function getLegalDestinations(from, simState = state, color = simState.turn) {
       const opp = color === 'white' ? 'black' : 'white';
-      const uniqueDice = [...new Set(state.availableMoves)];
+      const uniqueDice = [...new Set(simState.availableMoves)];
       const destinations = [];
 
-      if (state.bar[color] > 0 && from !== 'bar') return [];
+      if (simState.bar[color] > 0 && from !== 'bar') return [];
 
       for (const die of uniqueDice) {
         let target;
@@ -1096,17 +1133,17 @@
         }
 
         if (target >= 1 && target <= 24) {
-          const destPt = state.points[target];
+          const destPt = simState.points[target];
           if (destPt.color === null || destPt.color === color || (destPt.color === opp && destPt.count === 1)) {
             destinations.push({ to: target, die });
           }
-        } else if (from !== 'bar' && canBearOff(color)) {
+        } else if (from !== 'bar' && canBearOff(color, simState)) {
           if (color === 'white' && target <= 0) {
-            if (target === 0 || isHighestChecker(color, from)) {
+            if (target === 0 || isHighestChecker(color, from, simState)) {
               destinations.push({ to: 'off', die });
             }
           } else if (color === 'black' && target >= 25) {
-            if (target === 25 || isHighestChecker(color, from)) {
+            if (target === 25 || isHighestChecker(color, from, simState)) {
               destinations.push({ to: 'off', die });
             }
           }
@@ -1115,28 +1152,13 @@
       return destinations;
     }
 
-    function isHighestChecker(color, pointIdx) {
-      if (color === 'white') {
-        for (let i = 6; i > pointIdx; i--) {
-          if (state.points[i].color === 'white' && state.points[i].count > 0) return false;
-        }
-        return true;
-      } else {
-        for (let i = 19; i < pointIdx; i++) {
-          if (state.points[i].color === 'black' && state.points[i].count > 0) return false;
-        }
-        return true;
-      }
-    }
-
-    function hasAnyLegalMove() {
-      const color = state.turn;
-      if (state.bar[color] > 0) {
-        return getLegalDestinations('bar').length > 0;
+    function hasAnyLegalMove(simState = state, color = simState.turn) {
+      if (simState.bar[color] > 0) {
+        return getLegalDestinations('bar', simState, color).length > 0;
       }
       for (let i = 1; i <= 24; i++) {
-        if (state.points[i].color === color && state.points[i].count > 0) {
-          if (getLegalDestinations(i).length > 0) return true;
+        if (simState.points[i].color === color && simState.points[i].count > 0) {
+          if (getLegalDestinations(i, simState, color).length > 0) return true;
         }
       }
       return false;
@@ -1149,11 +1171,11 @@
       }
       if (!hasAnyLegalMove()) {
         setTimeout(() => {
-          if (!state.gameOver) {
+          if (!state.gameOver && state.availableMoves.length > 0) {
             state.availableMoves = [];
             endTurn();
           }
-        }, 1050);
+        }, 950);
         return;
       }
       if (state.bar[state.turn] > 0) {
@@ -1162,8 +1184,8 @@
     }
 
     function handlePointClick(index) {
-      if (state.gameOver || state.availableMoves.length === 0) return;
-      const color = state.turn;
+      if (state.gameOver || state.turn !== HUMAN_COLOR || isAIThinking || state.availableMoves.length === 0) return;
+      const color = HUMAN_COLOR;
 
       if (state.selectedFrom !== null) {
         const legal = getLegalDestinations(state.selectedFrom);
@@ -1242,11 +1264,14 @@
       }
 
       renderDice(false);
-      checkAutoSkipOrSelect();
+      if (color === HUMAN_COLOR) {
+        checkAutoSkipOrSelect();
+      }
       render();
     }
 
     function endTurn() {
+      clearAITimers();
       state.turn = state.turn === 'white' ? 'black' : 'white';
       state.dice = [];
       state.availableMoves = [];
@@ -1254,11 +1279,277 @@
       resetTurnTimer();
       renderDice(false);
       render();
+
+      if (!state.gameOver && matchState.active && state.turn === AI_COLOR) {
+        runAITurn();
+      }
+    }
+
+    /* ================= موتور هوش مصنوعی قوی تخته نرد ================= */
+    function cloneSimState(s) {
+      return {
+        points: s.points.map(p => ({ color: p.color, count: p.count })),
+        bar: { white: s.bar.white, black: s.bar.black },
+        off: { white: s.off.white, black: s.off.black },
+        turn: s.turn,
+        availableMoves: [...s.availableMoves]
+      };
+    }
+
+    function applySimStep(sim, color, from, to, usedDie) {
+      const next = cloneSimState(sim);
+      const opp = color === 'white' ? 'black' : 'white';
+
+      if (from === 'bar') {
+        next.bar[color]--;
+      } else {
+        next.points[from].count--;
+        if (next.points[from].count === 0) {
+          next.points[from].color = null;
+        }
+      }
+
+      if (to === 'off') {
+        next.off[color]++;
+      } else {
+        const dest = next.points[to];
+        if (dest.color === opp && dest.count === 1) {
+          dest.count = 0;
+          next.bar[opp]++;
+        }
+        dest.color = color;
+        dest.count++;
+      }
+
+      const idx = next.availableMoves.indexOf(usedDie);
+      if (idx > -1) next.availableMoves.splice(idx, 1);
+
+      return next;
+    }
+
+    function isBlotExposed(sim, pointIdx, color) {
+      const opp = color === 'white' ? 'black' : 'white';
+      for (let d = 1; d <= 6; d++) {
+        // بررسی از فاصله ۱ تا ۶
+        const attackerIdx = color === 'black' ? pointIdx + d : pointIdx - d;
+        if (attackerIdx >= 1 && attackerIdx <= 24) {
+          if (sim.points[attackerIdx].color === opp && sim.points[attackerIdx].count > 0) {
+            return true;
+          }
+        }
+      }
+      // بررسی امکان ورود مستقیم حریف از بار
+      if (sim.bar[opp] > 0) {
+        if (opp === 'white' && pointIdx >= 19 && pointIdx <= 24) return true;
+        if (opp === 'black' && pointIdx >= 1 && pointIdx <= 6) return true;
+      }
+      return false;
+    }
+
+    function evaluateBoardForAI(sim, aiColor = AI_COLOR) {
+      const oppColor = aiColor === 'white' ? 'black' : 'white';
+      let score = 0;
+
+      // ۱. امتیاز خروج مهره و جریمه بار
+      score += sim.off[aiColor] * 34;
+      score -= sim.off[oppColor] * 34;
+      score -= sim.bar[aiColor] * 30;
+      score += sim.bar[oppColor] * 26;
+
+      // بررسی مرحله مسابقه (آیا دیگر تماسی بین مهره‌های دو طرف وجود ندارد؟)
+      let highestOpp = 0;
+      let lowestAI = 25;
+      for (let i = 1; i <= 24; i++) {
+        if (sim.points[i].color === oppColor && sim.points[i].count > 0) {
+          highestOpp = Math.max(highestOpp, i);
+        }
+        if (sim.points[i].color === aiColor && sim.points[i].count > 0) {
+          lowestAI = Math.min(lowestAI, i);
+        }
+      }
+      const isPureRace = sim.bar[aiColor] === 0 && sim.bar[oppColor] === 0 && lowestAI > highestOpp;
+
+      let aiPrimeStreak = 0;
+      let maxPrimeStreak = 0;
+      let aiPipCount = sim.bar[aiColor] * 25;
+      let oppPipCount = sim.bar[oppColor] * 25;
+
+      for (let i = 1; i <= 24; i++) {
+        const pt = sim.points[i];
+        const distAI = aiColor === 'black' ? 25 - i : i;
+        const distOpp = oppColor === 'white' ? i : 25 - i;
+
+        if (pt.color === aiColor && pt.count > 0) {
+          aiPipCount += distAI * pt.count;
+
+          if (pt.count >= 2) {
+            // خانه امن (Made Point)
+            score += 12;
+            // ارزش بالاتر برای بستن خانه‌های کلیدی (خانه‌های ۱۸ تا ۲۳ برای سیاه)
+            if (distAI <= 7) score += 6.5;
+            else if (distAI <= 12) score += 3.5;
+
+            // جریمه سبک برای انباشتن بیش از ۴ مهره در یک خانه
+            if (pt.count > 4) score -= (pt.count - 4) * 2.2;
+
+            aiPrimeStreak++;
+            maxPrimeStreak = Math.max(maxPrimeStreak, aiPrimeStreak);
+          } else {
+            // مهره تک (Blot)
+            aiPrimeStreak = 0;
+            if (!isPureRace) {
+              const exposed = isBlotExposed(sim, i, aiColor);
+              const basePenalty = distAI > 6 ? 13 : 7;
+              score -= exposed ? basePenalty * 1.9 : basePenalty * 0.65;
+            }
+          }
+        } else {
+          aiPrimeStreak = 0;
+        }
+
+        if (pt.color === oppColor && pt.count > 0) {
+          oppPipCount += distOpp * pt.count;
+          if (pt.count >= 2) {
+            score -= 9.5;
+            if (distOpp <= 6) score -= 4;
+          }
+        }
+      }
+
+      // پاداش ساخت دیوار دفاعی پیوسته (Prime)
+      if (!isPureRace && maxPrimeStreak >= 3) {
+        score += maxPrimeStreak * maxPrimeStreak * 4.5;
+      }
+
+      // امتیاز برتری سرعت (Pip Count Advantage)
+      score += (oppPipCount - aiPipCount) * (isPureRace ? 1.45 : 0.75);
+
+      return score;
+    }
+
+    function generateAllTurnSequences(rootSim, color) {
+      const sequences = [];
+      const seenStates = new Set();
+
+      function serializeBoard(s) {
+        return `${s.bar.white},${s.bar.black}|${s.off.white},${s.off.black}|` +
+          s.points.slice(1).map(p => `${p.color ? p.color[0] : '_'}${p.count}`).join('');
+      }
+
+      function dfs(curSim, steps) {
+        const sources = curSim.bar[color] > 0
+          ? ['bar']
+          : Array.from({ length: 24 }, (_, idx) => idx + 1).filter(
+              i => curSim.points[i].color === color && curSim.points[i].count > 0
+            );
+
+        let moved = false;
+        for (const src of sources) {
+          const legal = getLegalDestinations(src, curSim, color);
+          for (const opt of legal) {
+            moved = true;
+            const nextSim = applySimStep(curSim, color, src, opt.to, opt.die);
+            dfs(nextSim, [...steps, { from: src, to: opt.to, die: opt.die }]);
+          }
+        }
+
+        if (!moved || curSim.availableMoves.length === 0) {
+          const sig = `${steps.length}:${serializeBoard(curSim)}`;
+          if (!seenStates.has(sig)) {
+            seenStates.add(sig);
+            sequences.push({ finalSim: curSim, steps });
+          }
+        }
+      }
+
+      dfs(rootSim, []);
+
+      if (sequences.length === 0) return [];
+      const maxUsedDice = Math.max(...sequences.map(s => s.steps.length));
+      // در تخته نرد اگر امکان استفاده از تعداد تاس بیشتر باشد اجباری است؛
+      // و اگر فقط یکی از دو تاس غیرجفت قابل بازی باشد، تاس بزرگ‌تر اولویت دارد.
+      let valid = sequences.filter(s => s.steps.length === maxUsedDice);
+      if (maxUsedDice === 1 && rootSim.availableMoves.length === 2 && rootSim.availableMoves[0] !== rootSim.availableMoves[1]) {
+        const maxDie = Math.max(...valid.map(s => s.steps[0].die));
+        valid = valid.filter(s => s.steps[0].die === maxDie);
+      }
+      return valid;
+    }
+
+    function pickBestAIMoves() {
+      const sim = cloneSimState(state);
+      const candidates = generateAllTurnSequences(sim, AI_COLOR);
+      if (!candidates.length) return [];
+
+      let bestScore = -Infinity;
+      let bestPlan = candidates[0].steps;
+
+      for (const cand of candidates) {
+        const score = evaluateBoardForAI(cand.finalSim, AI_COLOR);
+        if (score > bestScore) {
+          bestScore = score;
+          bestPlan = cand.steps;
+        }
+      }
+      return bestPlan;
+    }
+
+    function runAITurn() {
+      if (state.gameOver || !matchState.active || state.turn !== AI_COLOR) return;
+      isAIThinking = true;
+
+      // ۱. مکث کوتاه و سپس ریختن تاس توسط هوش مصنوعی
+      aiActionTimer = setTimeout(() => {
+        if (state.gameOver || !matchState.active || state.turn !== AI_COLOR) return;
+
+        rollDice();
+
+        if (!hasAnyLegalMove(state, AI_COLOR)) {
+          aiActionTimer = setTimeout(() => {
+            if (!state.gameOver && state.turn === AI_COLOR) {
+              state.availableMoves = [];
+              endTurn();
+            }
+          }, 950);
+          return;
+        }
+
+        // ۲. محاسبه بهترین زنجیره حرکات و اجرای مرحله‌به‌مرحله با انیمیشن طبیعی
+        const bestSteps = pickBestAIMoves();
+        let stepIndex = 0;
+
+        function performNextAIStep() {
+          if (state.gameOver || !matchState.active || state.turn !== AI_COLOR) return;
+
+          if (stepIndex >= bestSteps.length) {
+            isAIThinking = false;
+            endTurn();
+            return;
+          }
+
+          const step = bestSteps[stepIndex];
+          // ابتدا مهره انتخاب‌شده هوش مصنوعی را لحظه‌ای هایلایت کن تا کاربر مسیر را ببیند
+          state.selectedFrom = step.from;
+          render();
+
+          aiActionTimer = setTimeout(() => {
+            if (state.gameOver || !matchState.active || state.turn !== AI_COLOR) return;
+            executeMove(step.from, step.to, step.die);
+            stepIndex++;
+
+            if (!state.gameOver) {
+              aiActionTimer = setTimeout(performNextAIStep, 360);
+            }
+          }, 260);
+        }
+
+        aiActionTimer = setTimeout(performNextAIStep, 520);
+      }, 480);
     }
 
     function renderDice(animate) {
       const container = document.getElementById('center-dice');
-      const isReadyToRoll = !state.gameOver && state.availableMoves.length === 0;
+      const isReadyToRoll = !state.gameOver && state.turn === HUMAN_COLOR && state.availableMoves.length === 0;
 
       container.classList.toggle('ready-to-roll', isReadyToRoll);
       container.classList.toggle('rolled', !isReadyToRoll);
@@ -1274,7 +1565,9 @@
     }
 
     function render() {
-      const legalDestinations = state.selectedFrom !== null ? getLegalDestinations(state.selectedFrom) : [];
+      const legalDestinations = (state.turn === HUMAN_COLOR && state.selectedFrom !== null)
+        ? getLegalDestinations(state.selectedFrom)
+        : [];
       const targetPoints = new Set(legalDestinations.filter(d => d.to !== 'off').map(d => d.to));
 
       const samplePoint = document.querySelector('.point');
@@ -1389,7 +1682,7 @@
       }
     }
 
-    document.getElementById('center-dice').addEventListener('click', rollDice);
+    document.getElementById('center-dice').addEventListener('click', handleUserDiceClick);
     document.getElementById('btn-leave').addEventListener('click', leaveGame);
     window.addEventListener('resize', () => {
       syncViewportHeight();
