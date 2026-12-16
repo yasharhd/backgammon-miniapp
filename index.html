@@ -1117,6 +1117,13 @@
       playerProfile.tickets -= 1;
       updateUserHUD();
 
+      if (tg && tg.sendData) {
+        try {
+          tg.sendData(JSON.stringify({
+            action: 'join_tournament',
+            userId: playerProfile.id
+          }));
+        } catch (_) {}
       }
 
       tournamentState.active = true;
