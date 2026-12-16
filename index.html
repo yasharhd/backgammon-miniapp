@@ -889,6 +889,15 @@
       document.getElementById('modal-target-label').textContent = `تا ${toPersianDigits(matchState.targetWins)}`;
 
       if (isMatchOver) {
+        if (tg && tg.sendData) {
+    tg.sendData(JSON.stringify({
+      targetWins: matchState.targetWins,
+      winner: winnerColor,
+      whiteScore: matchState.scores.white,
+      blackScore: matchState.scores.black,
+      reason: reasonText || ''
+    }));
+  }
         modalTitle.textContent = winnerColor === HUMAN_COLOR
           ? '🏆 تبریک! شما برنده کامل مسابقه شدید!'
           : '🤖 هوش مصنوعی برنده کامل مسابقه شد!';
