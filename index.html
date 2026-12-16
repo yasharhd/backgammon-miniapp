@@ -889,24 +889,6 @@
       document.getElementById('modal-target-label').textContent = `تا ${toPersianDigits(matchState.targetWins)}`;
 
       if (isMatchOver) {
-if (tg && tg.sendData) {
-    const payload = JSON.stringify({
-      targetWins: matchState.targetWins,
-      winner: winnerColor,
-      whiteScore: matchState.scores.white,
-      blackScore: matchState.scores.black,
-      reason: reasonText || ''
-    });
-
-    if (tg.showAlert) {
-      tg.showAlert('در حال ارسال نتیجه به ربات: ' + payload, () => {
-        tg.sendData(payload);
-      });
-    } else {
-      tg.sendData(payload);
-    }
-  }
-}
         modalTitle.textContent = winnerColor === HUMAN_COLOR
           ? '🏆 تبریک! شما برنده کامل مسابقه شدید!'
           : '🤖 هوش مصنوعی برنده کامل مسابقه شد!';
