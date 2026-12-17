@@ -982,11 +982,46 @@
     const urlParams = new URLSearchParams(window.location.search);
     const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
 
+    const apiBase = (urlParams.get('api') || '').replace(/\/+$/, '');
     const playerProfile = {
       id: urlParams.get('uid') || (tgUser ? String(tgUser.id) : 'guest'),
       name: urlParams.get('name') || (tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : 'بازیکن نردینو'),
       tickets: Math.max(0, parseInt(urlParams.get('tickets') || '1', 10) || 0)
     };
+    let pendingWebAppResult = null;
+
+    async function postApiJson(path, body) {
+      if (!apiBase) return false;
+      try {
+        const res = await fetch(`${apiBase}${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...body,
+            userId: playerProfile.id,
+            fullName: playerProfile.name,
+            username: tgUser && tgUser.username ? tgUser.username : '',
+            initData: tg && tg.initData ? tg.initData : ''
+          })
+        });
+        return res.ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function flushWebAppResultAndReturn() {
+      if (pendingWebAppResult && !apiBase && tg && tg.sendData) {
+        const payload = pendingWebAppResult;
+        pendingWebAppResult = null;
+        try {
+          tg.sendData(JSON.stringify(payload));
+          return;
+        } catch (_) {}
+      }
+      pendingWebAppResult = null;
+      returnToMenu();
+    }
 
     function updateUserHUD() {
       const nameEl = document.getElementById('hud-username');
@@ -1117,14 +1152,7 @@
       playerProfile.tickets -= 1;
       updateUserHUD();
 
-      if (tg && tg.sendData) {
-        try {
-          tg.sendData(JSON.stringify({
-            action: 'join_tournament',
-            userId: playerProfile.id
-          }));
-        } catch (_) {}
-      }
+      postApiJson('/api/join-tournament', { action: 'join_tournament' });
 
       tournamentState.active = true;
       tournamentState.started = false;
@@ -1270,6 +1298,15 @@
       }
       tournamentState.active = false;
       document.getElementById('tournament-screen').classList.remove('visible');
+      if (pendingWebAppResult && !apiBase && tg && tg.sendData) {
+        const payload = pendingWebAppResult;
+        pendingWebAppResult = null;
+        try {
+          tg.sendData(JSON.stringify(payload));
+          return;
+        } catch (_) {}
+      }
+      pendingWebAppResult = null;
       document.getElementById('top-right-hud').style.display = 'flex';
       document.getElementById('start-screen').classList.remove('hidden');
     }
@@ -1362,18 +1399,16 @@
       document.getElementById('modal-target-label').textContent = `تا ${toPersianDigits(matchState.targetWins)}`;
 
       if (isMatchOver) {
-        if (tg && tg.sendData) {
-          try {
-            tg.sendData(JSON.stringify({
-              targetWins: matchState.targetWins,
-              winner: winnerColor,
-              whiteScore: matchState.scores.white,
-              blackScore: matchState.scores.black,
-              reason: reasonText || '',
-              gameType: matchState.gameType
-            }));
-          } catch (_) {}
-        }
+        const resultPayload = {
+          targetWins: matchState.targetWins,
+          winner: winnerColor,
+          whiteScore: matchState.scores.white,
+          blackScore: matchState.scores.black,
+          reason: reasonText || '',
+          gameType: matchState.gameType
+        };
+        pendingWebAppResult = resultPayload;
+        postApiJson('/api/game-result', resultPayload);
 
         if (matchState.gameType === 'tournament') {
           if (winnerColor === HUMAN_COLOR) {
@@ -1387,19 +1422,19 @@
             const userObj = tournamentState.entrants.find(u => u.isUser);
             if (userObj) userObj.eliminated = true;
             modalTitle.textContent = '❌ در این مرحله تورنومنت حذف شدید';
-            modalBtn.textContent = 'بازگشت به منوی اصلی';
+            modalBtn.textContent = 'ثبت نتیجه و بازگشت';
             modalBtn.onclick = () => {
-              returnToMenu();
+              flushWebAppResultAndReturn();
             };
           }
         } else {
           modalTitle.textContent = winnerColor === HUMAN_COLOR
             ? '🏆 تبریک! شما برنده کامل مسابقه شدید!'
             : '🤖 هوش مصنوعی برنده کامل مسابقه شد!';
-          modalBtn.textContent = 'بازگشت به منوی انتخاب بازی';
+          modalBtn.textContent = 'ثبت نتیجه و بازگشت به منو';
           modalBtn.onclick = () => {
             haptic('light');
-            returnToMenu();
+            flushWebAppResultAndReturn();
           };
         }
       } else {
