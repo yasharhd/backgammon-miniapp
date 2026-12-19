@@ -1,9 +1,13 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>نردینو</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -47,7 +51,7 @@
       overflow: hidden;
     }
 
-    /* ================= صفحه شروع (منوی انتخاب دست + تورنومنت) ================= */
+    /* ================= صفحه شروع (منوی انتخاب دست) ================= */
     .start-screen {
       position: fixed;
       inset: 0;
@@ -68,7 +72,7 @@
       transform: scale(1.03);
     }
 
-    /* پروفایل کاربر و کادر بلیط در بالا سمت راست */
+    /* پروفایل کاربر و کادر سکه در بالا سمت راست */
     .top-right-user-hud {
       position: fixed;
       top: calc(env(safe-area-inset-top, 0px) + 10px);
@@ -112,18 +116,28 @@
       flex-shrink: 0;
     }
 
-    .hud-ticket-box {
+    .hud-coin-box {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      background: rgba(250, 204, 21, 0.16);
-      border: 1px solid rgba(250, 204, 21, 0.55);
+      gap: 5px;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.58);
       border-radius: 9px;
-      padding: 3px 8px;
-      font-size: 11.5px;
+      padding: 3px 8px 3px 7px;
+      font-size: 12px;
       font-weight: 900;
       color: #fde047;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .hud-coin-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: block;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
     }
 
     .menu-card-wrapper {
@@ -132,7 +146,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       margin-top: 26px;
     }
 
@@ -142,7 +156,7 @@
     }
 
     .menu-logo {
-      font-size: 36px;
+      font-size: 38px;
       font-weight: 900;
       letter-spacing: -0.5px;
       background: linear-gradient(90deg, #4ade80 0%, #a3e635 50%, #facc15 100%);
@@ -154,18 +168,18 @@
     }
 
     .menu-subtitle {
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 600;
       color: #d6c3ad;
       margin-top: 4px;
-      opacity: 0.9;
+      opacity: 0.92;
     }
 
     .modes-list {
       width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
 
     .mode-card {
@@ -173,7 +187,7 @@
       background: linear-gradient(145deg, rgba(62, 36, 21, 0.92), rgba(38, 22, 13, 0.96));
       border: 1.5px solid rgba(250, 204, 21, 0.35);
       border-radius: 15px;
-      padding: 12px 16px;
+      padding: 14px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -189,19 +203,6 @@
       transform: translateY(-2px) scale(0.99);
       border-color: var(--gold-accent);
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 14px rgba(250, 204, 21, 0.25);
-    }
-
-    .mode-divider {
-      width: 100%;
-      height: 1.5px;
-      background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.55), transparent);
-      margin: 4px 0;
-    }
-
-    .tournament-card {
-      background: linear-gradient(145deg, rgba(82, 46, 16, 0.96), rgba(34, 20, 10, 0.98));
-      border: 1.8px solid #facc15;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 16px rgba(250, 204, 21, 0.22);
     }
 
     .mode-info {
@@ -223,129 +224,18 @@
     }
 
     .mode-badge {
-      min-width: 42px;
-      height: 42px;
+      min-width: 44px;
+      height: 44px;
       border-radius: 12px;
       background: linear-gradient(135deg, rgba(74, 222, 128, 0.18), rgba(250, 204, 21, 0.22));
       border: 1px solid rgba(250, 204, 21, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 900;
       color: #fde047;
       box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.1);
-    }
-
-    /* ================= لابی و جدول ۱۶ نفره تورنومنت (چمپیونزلیگ) ================= */
-    .tournament-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 102;
-      background: radial-gradient(circle at top, #361f12 0%, #19100a 72%, #0e0805 100%);
-      display: none;
-      flex-direction: column;
-      padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 14px) 12px;
-      gap: 10px;
-      overflow-y: auto;
-    }
-
-    .tournament-screen.visible {
-      display: flex;
-    }
-
-    .t-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: rgba(45, 26, 15, 0.9);
-      border: 1.5px solid rgba(250, 204, 21, 0.4);
-      border-radius: 14px;
-      padding: 10px 12px;
-    }
-
-    .t-title {
-      font-size: 15px;
-      font-weight: 900;
-      color: #fde047;
-    }
-
-    .t-status-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid rgba(250, 204, 21, 0.25);
-      border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 12px;
-      font-weight: 800;
-      color: #fef08a;
-    }
-
-    .bracket-stage-title {
-      font-size: 13px;
-      font-weight: 900;
-      color: #bef264;
-      text-align: center;
-    }
-
-    .bracket-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    .matchup-card {
-      background: linear-gradient(150deg, rgba(62, 36, 21, 0.92), rgba(29, 17, 10, 0.96));
-      border: 1px solid rgba(250, 204, 21, 0.32);
-      border-radius: 12px;
-      padding: 7px 9px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 11px;
-    }
-
-    .matchup-card.user-room {
-      border-color: #facc15;
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
-    }
-
-    .matchup-slot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 3px 6px;
-      border-radius: 7px;
-      background: rgba(0, 0, 0, 0.28);
-      color: #f8f1e7;
-      font-weight: 700;
-    }
-
-    .matchup-slot.winner {
-      background: rgba(74, 222, 128, 0.22);
-      color: #86efac;
-    }
-
-    .matchup-slot.loser {
-      opacity: 0.45;
-      text-decoration: line-through;
-    }
-
-    .t-action-btn {
-      width: 100%;
-      height: 44px;
-      border: none;
-      border-radius: 13px;
-      background: linear-gradient(90deg, #4ade80 0%, #a3e635 50%, #facc15 100%);
-      color: #1c120c;
-      font-size: 14px;
-      font-weight: 900;
-      font-family: inherit;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(163, 230, 53, 0.3);
     }
 
     /* ================= مودال پایان دست / پایان مسابقه ================= */
@@ -837,28 +727,39 @@
   </style>
 </head>
 <body>
-  <!-- پروفایل کاربر و کادر بلیط در بالا سمت راست -->
+  <!-- پروفایل کاربر و کادر سکه در بالا سمت راست -->
   <div id="top-right-hud" class="top-right-user-hud">
     <div class="hud-profile-box">
       <div id="hud-avatar" class="hud-avatar">ن</div>
       <span id="hud-username">بازیکن</span>
     </div>
-    <div class="hud-ticket-box">
-      <span>🎟</span>
-      <span id="hud-tickets">۰</span>
+    <div class="hud-coin-box" title="موجودی سکه">
+      <svg class="hud-coin-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <defs>
+          <radialGradient id="coinGold" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#fef08a" />
+            <stop offset="52%" stop-color="#facc15" />
+            <stop offset="100%" stop-color="#b45309" />
+          </radialGradient>
+        </defs>
+        <circle cx="12" cy="12" r="10.5" fill="url(#coinGold)" stroke="#78350f" stroke-width="1.4" />
+        <circle cx="12" cy="12" r="7.5" fill="none" stroke="#fef9c3" stroke-opacity="0.7" stroke-width="1.1" />
+        <path d="M12 7.2v9.6M9.6 9.8c0-1 1.1-1.7 2.4-1.7s2.4.7 2.4 1.7-1.1 1.5-2.4 1.8-2.4.8-2.4 1.9 1.1 1.7 2.4 1.7 2.4-.7 2.4-1.7" fill="none" stroke="#78350f" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
+      <span id="hud-coins">۰</span>
     </div>
   </div>
 
-  <!-- صفحه شروع با ۳ کادر انتخاب دست + خط جداکننده + مد تورنومنت -->
+  <!-- صفحه شروع با ۳ کادر انتخاب دست -->
   <div id="start-screen" class="start-screen">
     <div class="menu-card-wrapper">
       <div class="menu-logo-box">
         <h1 class="menu-logo">نردینو</h1>
-        <div class="menu-subtitle">تعداد دست‌های مسابقه یا تورنومنت ۱۶ نفره را انتخاب کنید</div>
+        <div class="menu-subtitle">تعداد دست‌های مسابقه را انتخاب کنید</div>
       </div>
 
       <div class="modes-list">
-        <button class="mode-card" onclick="startMatch(1, 'normal')">
+        <button class="mode-card" onclick="startMatch(1)">
           <div class="mode-info">
             <span class="mode-title">بازی یک دست</span>
             <span class="mode-desc">اولین بازیکنی که ۱ دست ببرد برنده کامل است</span>
@@ -866,7 +767,7 @@
           <div class="mode-badge">۱</div>
         </button>
 
-        <button class="mode-card" onclick="startMatch(3, 'normal')">
+        <button class="mode-card" onclick="startMatch(3)">
           <div class="mode-info">
             <span class="mode-title">بازی سه دست</span>
             <span class="mode-desc">اولین بازیکنی که ۳ دست ببرد برنده کامل است</span>
@@ -874,45 +775,15 @@
           <div class="mode-badge">۳</div>
         </button>
 
-        <button class="mode-card" onclick="startMatch(5, 'normal')">
+        <button class="mode-card" onclick="startMatch(5)">
           <div class="mode-info">
             <span class="mode-title">بازی پنج دست</span>
             <span class="mode-desc">اولین بازیکنی که ۵ دست ببرد برنده کامل است</span>
           </div>
           <div class="mode-badge">۵</div>
         </button>
-
-        <div class="mode-divider"></div>
-
-        <button class="mode-card tournament-card" onclick="openTournamentLobby()">
-          <div class="mode-info">
-            <span class="mode-title">🏆 تورنومنت ۱۶ نفره</span>
-            <span class="mode-desc">نیاز به ۱ بلیط • حذفی ۲ به ۲ مثل چمپیونزلیگ</span>
-          </div>
-          <div class="mode-badge">۱۶</div>
-        </button>
       </div>
     </div>
-  </div>
-
-  <!-- صفحه براکت ۱۶ نفره تورنومنت و شمارش معکوس ۵ دقیقه‌ای -->
-  <div id="tournament-screen" class="tournament-screen">
-    <div class="t-header">
-      <div id="t-title" class="t-title">🏆 تورنومنت ۱۶ نفره نردینو</div>
-      <button class="btn-leave" onclick="exitTournamentToMenu()">منو</button>
-    </div>
-
-    <div class="t-status-bar">
-      <span id="t-capacity">ظرفیت: ۱۶ / ۱۶ تکمیل</span>
-      <span id="t-countdown">⏱ شروع در: ۰۵:۰۰</span>
-    </div>
-
-    <div id="t-stage-label" class="bracket-stage-title">مرحله یک‌هشتم نهایی (۱۶ ← ۸)</div>
-    <div id="t-bracket-grid" class="bracket-grid"></div>
-
-    <button id="t-primary-btn" class="t-action-btn" onclick="handleTournamentPrimaryAction()">
-      ورود به اتاق بازی اختصاصی من
-    </button>
   </div>
 
   <!-- پنجره پایان هر دست / اعلام قهرمان کل بازی -->
@@ -978,7 +849,7 @@
       return String(num).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
     }
 
-    // استخراج اطلاعات کاربر و تعداد بلیط از پارامترهای URL یا Telegram WebApp
+    // استخراج اطلاعات کاربر و موجودی سکه از پارامترهای URL یا Telegram WebApp
     const urlParams = new URLSearchParams(window.location.search);
     const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
 
@@ -986,7 +857,7 @@
     const playerProfile = {
       id: urlParams.get('uid') || (tgUser ? String(tgUser.id) : 'guest'),
       name: urlParams.get('name') || (tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : 'بازیکن نردینو'),
-      tickets: Math.max(0, parseInt(urlParams.get('tickets') || '1', 10) || 0)
+      coins: Math.max(0, parseInt(urlParams.get('coins') || '0', 10) || 0)
     };
     let pendingWebAppResult = null;
 
@@ -1026,13 +897,26 @@
     function updateUserHUD() {
       const nameEl = document.getElementById('hud-username');
       const avatarEl = document.getElementById('hud-avatar');
-      const ticketsEl = document.getElementById('hud-tickets');
+      const coinsEl = document.getElementById('hud-coins');
       if (nameEl) nameEl.textContent = playerProfile.name;
       if (avatarEl) avatarEl.textContent = (playerProfile.name || 'ن').trim().charAt(0);
-      if (ticketsEl) ticketsEl.textContent = toPersianDigits(playerProfile.tickets);
+      if (coinsEl) coinsEl.textContent = toPersianDigits(playerProfile.coins);
     }
 
     updateUserHUD();
+
+    // پشتیبانی از به‌روزرسانی آنی موجودی در پیش‌نمایش
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'NARDINO_SET_PROFILE') {
+        if (typeof event.data.coins === 'number') {
+          playerProfile.coins = Math.max(0, Math.floor(event.data.coins));
+        }
+        if (typeof event.data.name === 'string' && event.data.name.trim()) {
+          playerProfile.name = event.data.name.trim();
+        }
+        updateUserHUD();
+      }
+    });
 
     function syncViewportHeight() {
       const root = document.getElementById('app-root');
@@ -1085,232 +969,6 @@
       opponentName: 'ربات'
     };
 
-    // وضعیت تورنومنت ۱۶ نفره چمپیونزلیگ
-    const BOT_OPPONENTS = [
-      'آرش', 'پویا', 'سارا', 'نیما', 'مریم', 'کیان', 'الهام', 'فرهاد',
-      'نگار', 'امیر', 'سپیده', 'بهزاد', 'یاسمن', 'حامد', 'مهسا', 'سامان'
-    ];
-
-    let tournamentState = {
-      active: false,
-      countdownSeconds: 300, // ۵ دقیقه = ۳۰۰ ثانیه
-      countdownInterval: null,
-      started: false,
-      stageIndex: 0, // 0: یک‌هشتم (16->8), 1: یک‌چهارم (8->4), 2: نیمه‌نهایی (4->2), 3: فینال (2->1)
-      entrants: [],
-      pairs: [],
-      userRoomId: 1
-    };
-
-    const STAGE_NAMES = [
-      'مرحله یک‌هشتم نهایی (۱۶ ← ۸)',
-      'مرحله یک‌چهارم نهایی (۸ ← ۴)',
-      'مرحله نیمه‌نهایی (۴ ← ۲)',
-      'فینال تورنومنت (۲ ← ۱)'
-    ];
-
-    function buildInitial16Entrants() {
-      const pool = BOT_OPPONENTS.filter(n => n !== playerProfile.name).slice(0, 15);
-      const list = [{ id: 'user', name: playerProfile.name, isUser: true, eliminated: false }];
-      pool.forEach((name, idx) => {
-        list.push({ id: `bot_${idx + 1}`, name, isUser: false, eliminated: false });
-      });
-      // جایگاه کاربر را به صورت تصادفی در جدول ۱۶ نفره قرار می‌دهیم
-      const userPos = Math.floor(Math.random() * 16);
-      const userObj = list.shift();
-      list.splice(userPos, 0, userObj);
-      return list;
-    }
-
-    function createRandomPairs(activePlayers) {
-      const shuffled = [...activePlayers].sort(() => Math.random() - 0.5);
-      const pairs = [];
-      for (let i = 0; i < shuffled.length; i += 2) {
-        const p1 = shuffled[i];
-        const p2 = shuffled[i + 1];
-        const hasUser = p1.isUser || p2.isUser;
-        pairs.push({
-          roomCode: `ROOM-${Math.floor(1000 + Math.random() * 9000)}`,
-          p1,
-          p2,
-          winner: null,
-          hasUser
-        });
-      }
-      return pairs;
-    }
-
-    function openTournamentLobby() {
-      haptic('impact');
-      if (playerProfile.tickets <= 0) {
-        const msg = 'برای ورود به تورنومنت ۱۶ نفره به ۱ بلیط نیاز دارید. از فروشگاه بلیط در ربات بلیط تهیه کنید.';
-        if (tg && tg.showAlert) tg.showAlert(msg);
-        else alert(msg);
-        return;
-      }
-
-      playerProfile.tickets -= 1;
-      updateUserHUD();
-
-      postApiJson('/api/join-tournament', { action: 'join_tournament' });
-
-      tournamentState.active = true;
-      tournamentState.started = false;
-      tournamentState.stageIndex = 0;
-      tournamentState.countdownSeconds = 300;
-      tournamentState.entrants = buildInitial16Entrants();
-      tournamentState.pairs = createRandomPairs(tournamentState.entrants);
-
-      document.getElementById('start-screen').classList.add('hidden');
-      document.getElementById('top-right-hud').style.display = 'none';
-      document.getElementById('tournament-screen').classList.add('visible');
-
-      renderTournamentBracket();
-      startTournamentCountdown();
-    }
-
-    function startTournamentCountdown() {
-      if (tournamentState.countdownInterval) {
-        clearInterval(tournamentState.countdownInterval);
-      }
-      updateTournamentTimerText();
-      tournamentState.countdownInterval = setInterval(() => {
-        if (!tournamentState.active) {
-          clearInterval(tournamentState.countdownInterval);
-          return;
-        }
-        tournamentState.countdownSeconds--;
-        updateTournamentTimerText();
-        if (tournamentState.countdownSeconds <= 0) {
-          clearInterval(tournamentState.countdownInterval);
-          tournamentState.started = true;
-          renderTournamentBracket();
-        }
-      }, 1000);
-    }
-
-    function updateTournamentTimerText() {
-      const el = document.getElementById('t-countdown');
-      if (!el) return;
-      const sec = Math.max(0, tournamentState.countdownSeconds);
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      el.textContent = tournamentState.started
-        ? '🟢 مسابقات آغاز شد'
-        : `⏱ شروع در: ${toPersianDigits(String(m).padStart(2, '0'))}:${toPersianDigits(String(s).padStart(2, '0'))}`;
-    }
-
-    function renderTournamentBracket() {
-      const capEl = document.getElementById('t-capacity');
-      const stageEl = document.getElementById('t-stage-label');
-      const gridEl = document.getElementById('t-bracket-grid');
-      const btnEl = document.getElementById('t-primary-btn');
-
-      const aliveCount = tournamentState.entrants.filter(p => !p.eliminated).length;
-      capEl.textContent = `ظرفیت: ${toPersianDigits(aliveCount)} / ۱۶ بازیکن`;
-      stageEl.textContent = STAGE_NAMES[tournamentState.stageIndex] || 'مرحله تورنومنت';
-
-      gridEl.innerHTML = '';
-      tournamentState.pairs.forEach((pair) => {
-        const card = document.createElement('div');
-        card.className = `matchup-card ${pair.hasUser ? 'user-room' : ''}`;
-
-        const p1Class = pair.winner
-          ? (pair.winner.id === pair.p1.id ? 'winner' : 'loser')
-          : '';
-        const p2Class = pair.winner
-          ? (pair.winner.id === pair.p2.id ? 'winner' : 'loser')
-          : '';
-
-        card.innerHTML = `
-          <div style="font-size:10px;color:#facc15;font-weight:800;">اتاق ${pair.roomCode}${pair.hasUser ? ' (شما)' : ''}</div>
-          <div class="matchup-slot ${p1Class}"><span>${pair.p1.name}</span><span>${pair.winner && pair.winner.id === pair.p1.id ? '✅' : ''}</span></div>
-          <div class="matchup-slot ${p2Class}"><span>${pair.p2.name}</span><span>${pair.winner && pair.winner.id === pair.p2.id ? '✅' : ''}</span></div>
-        `;
-        gridEl.appendChild(card);
-      });
-
-      const userInRound = tournamentState.pairs.some(pr => pr.hasUser && !pr.winner);
-      const userEliminated = tournamentState.entrants.find(u => u.isUser)?.eliminated;
-
-      if (userEliminated) {
-        btnEl.textContent = 'حذف شدید • بازگشت به منو';
-        btnEl.onclick = () => exitTournamentToMenu();
-      } else if (userInRound) {
-        btnEl.textContent = tournamentState.started
-          ? '⚔️ ورود به اتاق اختصاصی مسابقه'
-          : '⚔️ ورود سریع به اتاق اختصاصی (شروع آنی)';
-        btnEl.onclick = () => launchUserTournamentMatch();
-      } else {
-        btnEl.textContent = 'بازگشت به منوی اصلی';
-        btnEl.onclick = () => exitTournamentToMenu();
-      }
-    }
-
-    function launchUserTournamentMatch() {
-      const userPair = tournamentState.pairs.find(pr => pr.hasUser && !pr.winner);
-      if (!userPair) return;
-      const opp = userPair.p1.isUser ? userPair.p2 : userPair.p1;
-
-      if (tournamentState.countdownInterval) {
-        clearInterval(tournamentState.countdownInterval);
-      }
-      document.getElementById('tournament-screen').classList.remove('visible');
-      startMatch(1, 'tournament', opp.name, userPair.roomCode);
-    }
-
-    function advanceTournamentAfterUserWin() {
-      const survivors = [];
-      tournamentState.pairs.forEach((pair) => {
-        if (pair.hasUser) {
-          const userObj = pair.p1.isUser ? pair.p1 : pair.p2;
-          const oppObj = pair.p1.isUser ? pair.p2 : pair.p1;
-          oppObj.eliminated = true;
-          pair.winner = userObj;
-          survivors.push(userObj);
-        } else {
-          const pickedWinner = Math.random() < 0.5 ? pair.p1 : pair.p2;
-          const pickedLoser = pickedWinner.id === pair.p1.id ? pair.p2 : pair.p1;
-          pickedLoser.eliminated = true;
-          pair.winner = pickedWinner;
-          survivors.push(pickedWinner);
-        }
-      });
-
-      if (survivors.length === 1 && survivors[0].isUser) {
-        const msg = '🏆 تبریک! شما قهرمان تورنومنت ۱۶ نفره نردینو شدید!';
-        if (tg && tg.showAlert) tg.showAlert(msg);
-        else alert(msg);
-        exitTournamentToMenu();
-        return;
-      }
-
-      tournamentState.stageIndex++;
-      tournamentState.started = true;
-      tournamentState.pairs = createRandomPairs(survivors);
-      document.getElementById('tournament-screen').classList.add('visible');
-      renderTournamentBracket();
-    }
-
-    function exitTournamentToMenu() {
-      if (tournamentState.countdownInterval) {
-        clearInterval(tournamentState.countdownInterval);
-      }
-      tournamentState.active = false;
-      document.getElementById('tournament-screen').classList.remove('visible');
-      if (pendingWebAppResult && !apiBase && tg && tg.sendData) {
-        const payload = pendingWebAppResult;
-        pendingWebAppResult = null;
-        try {
-          tg.sendData(JSON.stringify(payload));
-          return;
-        } catch (_) {}
-      }
-      pendingWebAppResult = null;
-      document.getElementById('top-right-hud').style.display = 'flex';
-      document.getElementById('start-screen').classList.remove('hidden');
-    }
-
     const PIP_PATTERNS = {
       1: [5],
       2: [3, 7],
@@ -1336,16 +994,15 @@
       pill.textContent = `${w} - ${b} (تا ${t})`;
     }
 
-    function startMatch(targetWins, gameType = 'normal', opponentName = 'ربات', roomCode = '') {
+    function startMatch(targetWins) {
       haptic('impact');
       clearAITimers();
       matchState = {
         targetWins,
         scores: { white: 0, black: 0 },
         active: true,
-        gameType,
-        opponentName,
-        roomCode
+        gameType: 'normal',
+        opponentName: 'ربات'
       };
       updateMatchPill();
       document.getElementById('round-modal').classList.remove('visible');
@@ -1358,11 +1015,6 @@
       clearAITimers();
       stopTurnTimer();
       matchState.active = false;
-      tournamentState.active = false;
-      if (tournamentState.countdownInterval) {
-        clearInterval(tournamentState.countdownInterval);
-      }
-      document.getElementById('tournament-screen').classList.remove('visible');
       document.getElementById('round-modal').classList.remove('visible');
       document.getElementById('top-right-hud').style.display = 'flex';
       document.getElementById('start-screen').classList.remove('hidden');
@@ -1405,38 +1057,19 @@
           whiteScore: matchState.scores.white,
           blackScore: matchState.scores.black,
           reason: reasonText || '',
-          gameType: matchState.gameType
+          gameType: 'normal'
         };
         pendingWebAppResult = resultPayload;
         postApiJson('/api/game-result', resultPayload);
 
-        if (matchState.gameType === 'tournament') {
-          if (winnerColor === HUMAN_COLOR) {
-            modalTitle.textContent = '🏆 شما این بازی تورنومنت را بردید!';
-            modalBtn.textContent = 'ادامه به مرحله بعدی جدول';
-            modalBtn.onclick = () => {
-              modal.classList.remove('visible');
-              advanceTournamentAfterUserWin();
-            };
-          } else {
-            const userObj = tournamentState.entrants.find(u => u.isUser);
-            if (userObj) userObj.eliminated = true;
-            modalTitle.textContent = '❌ در این مرحله تورنومنت حذف شدید';
-            modalBtn.textContent = 'ثبت نتیجه و بازگشت';
-            modalBtn.onclick = () => {
-              flushWebAppResultAndReturn();
-            };
-          }
-        } else {
-          modalTitle.textContent = winnerColor === HUMAN_COLOR
-            ? '🏆 تبریک! شما برنده کامل مسابقه شدید!'
-            : '🤖 هوش مصنوعی برنده کامل مسابقه شد!';
-          modalBtn.textContent = 'ثبت نتیجه و بازگشت به منو';
-          modalBtn.onclick = () => {
-            haptic('light');
-            flushWebAppResultAndReturn();
-          };
-        }
+        modalTitle.textContent = winnerColor === HUMAN_COLOR
+          ? '🏆 تبریک! شما برنده کامل مسابقه شدید!'
+          : '🤖 هوش مصنوعی برنده کامل مسابقه شد!';
+        modalBtn.textContent = 'ثبت نتیجه و بازگشت به منو';
+        modalBtn.onclick = () => {
+          haptic('light');
+          flushWebAppResultAndReturn();
+        };
       } else {
         modalTitle.textContent = reasonText
           ? `${reasonText} • دست به نفع ${winnerName} تمام شد`
@@ -1545,9 +1178,7 @@
 
       const headerEl = document.getElementById('brand-header');
       headerEl.className = 'brand-title';
-      headerEl.textContent = matchState.gameType === 'tournament'
-        ? `نردینو • ${matchState.roomCode || 'تورنومنت'}`
-        : 'نردینو';
+      headerEl.textContent = 'نردینو';
 
       syncViewportHeight();
       buildBoardDOM();
