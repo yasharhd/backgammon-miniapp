@@ -168,7 +168,7 @@
     }
 
     .menu-subtitle {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       color: #d6c3ad;
       margin-top: 4px;
@@ -187,13 +187,14 @@
       background: linear-gradient(145deg, rgba(62, 36, 21, 0.92), rgba(38, 22, 13, 0.96));
       border: 1.5px solid rgba(250, 204, 21, 0.35);
       border-radius: 15px;
-      padding: 14px 16px;
+      padding: 13px 15px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       cursor: pointer;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
       text-align: right;
       font-family: inherit;
       color: var(--text-light);
@@ -205,10 +206,17 @@
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 14px rgba(250, 204, 21, 0.25);
     }
 
+    .mode-card.insufficient {
+      opacity: 0.66;
+      border-color: rgba(248, 113, 113, 0.32);
+    }
+
     .mode-info {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
     }
 
     .mode-title {
@@ -218,14 +226,54 @@
     }
 
     .mode-desc {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 500;
       color: #cbb59d;
     }
 
+    .mode-stake-row {
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fde047;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mode-stake-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mode-stake-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .mode-stake-sep {
+      color: rgba(214, 195, 173, 0.55);
+      font-weight: 600;
+    }
+
+    .mode-reward-text {
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    .mode-card.insufficient .mode-stake-note {
+      color: #fca5a5;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
     .mode-badge {
-      min-width: 44px;
-      height: 44px;
+      min-width: 46px;
+      height: 46px;
       border-radius: 12px;
       background: linear-gradient(135deg, rgba(74, 222, 128, 0.18), rgba(250, 204, 21, 0.22));
       border: 1px solid rgba(250, 204, 21, 0.45);
@@ -236,14 +284,28 @@
       font-weight: 900;
       color: #fde047;
       box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
     }
 
-    /* ================= مودال پایان دست / پایان مسابقه ================= */
+    .menu-wallet-note {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #cbb59d;
+      text-align: center;
+      line-height: 1.7;
+      opacity: 0.9;
+    }
+
+    .menu-wallet-note strong {
+      color: #86efac;
+    }
+
+    /* ================= مودال تایید ورود / پایان دست ================= */
     .round-modal {
       position: fixed;
       inset: 0;
-      z-index: 90;
-      background: rgba(14, 9, 6, 0.82);
+      z-index: 120;
+      background: rgba(14, 9, 6, 0.84);
       backdrop-filter: blur(5px);
       display: none;
       align-items: center;
@@ -257,7 +319,7 @@
 
     .round-modal-box {
       width: 100%;
-      max-width: 340px;
+      max-width: 344px;
       background: linear-gradient(160deg, #3e2415, #23140b);
       border: 2px solid var(--gold-accent);
       border-radius: 18px;
@@ -266,13 +328,53 @@
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75), 0 0 24px rgba(250, 204, 21, 0.25);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
     }
 
     .round-modal-title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 900;
       color: #fde047;
+      line-height: 1.45;
+    }
+
+    .stake-summary-box {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(250, 204, 21, 0.24);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stake-summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #d6c3ad;
+    }
+
+    .stake-summary-row strong {
+      color: #fef9c3;
+      font-weight: 800;
+    }
+
+    .stake-summary-row.reward strong {
+      color: #86efac;
+    }
+
+    .stake-summary-row.loss strong {
+      color: #fca5a5;
+    }
+
+    .modal-warning-text {
+      font-size: 11px;
+      color: #d6c3ad;
+      line-height: 1.6;
     }
 
     .round-score-board {
@@ -312,17 +414,31 @@
       color: #a3e635;
     }
 
+    .modal-actions-row {
+      display: flex;
+      gap: 8px;
+    }
+
     .round-modal-btn {
+      flex: 1;
       background: linear-gradient(90deg, #4ade80 0%, #a3e635 50%, #facc15 100%);
       color: #1c120c;
       border: none;
       border-radius: 12px;
       height: 42px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 900;
       cursor: pointer;
       font-family: inherit;
       box-shadow: 0 4px 14px rgba(163, 230, 53, 0.35);
+    }
+
+    .round-modal-btn.secondary {
+      flex: 0.7;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8f1e7;
+      border: 1px solid rgba(250, 204, 21, 0.28);
+      box-shadow: none;
     }
 
     .round-modal-btn:active {
@@ -750,7 +866,7 @@
     </div>
   </div>
 
-  <!-- صفحه شروع با ۳ کادر انتخاب دست -->
+  <!-- صفحه شروع با ۳ کادر انتخاب دست و پیش‌نیاز سکه -->
   <div id="start-screen" class="start-screen">
     <div class="menu-card-wrapper">
       <div class="menu-logo-box">
@@ -759,29 +875,97 @@
       </div>
 
       <div class="modes-list">
-        <button class="mode-card" onclick="startMatch(1)">
+        <button id="mode-card-1" class="mode-card" onclick="promptStartMatch(1)">
           <div class="mode-info">
             <span class="mode-title">بازی یک دست</span>
             <span class="mode-desc">اولین بازیکنی که ۱ دست ببرد برنده کامل است</span>
+            <div class="mode-stake-row">
+              <span class="mode-stake-inline">
+                <svg class="mode-stake-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10.5" fill="url(#coinGold)" stroke="#78350f" stroke-width="1.4" />
+                  <circle cx="12" cy="12" r="7.5" fill="none" stroke="#fef9c3" stroke-opacity="0.7" stroke-width="1.1" />
+                </svg>
+                <span>نیاز به ۲۵ سکه</span>
+              </span>
+              <span class="mode-stake-sep">•</span>
+              <span class="mode-reward-text">جایزه برد: ۴۷.۵ سکه</span>
+            </div>
+            <span id="mode-note-1" class="mode-stake-note"></span>
           </div>
           <div class="mode-badge">۱</div>
         </button>
 
-        <button class="mode-card" onclick="startMatch(3)">
+        <button id="mode-card-3" class="mode-card" onclick="promptStartMatch(3)">
           <div class="mode-info">
             <span class="mode-title">بازی سه دست</span>
             <span class="mode-desc">اولین بازیکنی که ۳ دست ببرد برنده کامل است</span>
+            <div class="mode-stake-row">
+              <span class="mode-stake-inline">
+                <svg class="mode-stake-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10.5" fill="url(#coinGold)" stroke="#78350f" stroke-width="1.4" />
+                  <circle cx="12" cy="12" r="7.5" fill="none" stroke="#fef9c3" stroke-opacity="0.7" stroke-width="1.1" />
+                </svg>
+                <span>نیاز به ۱۰۰ سکه</span>
+              </span>
+              <span class="mode-stake-sep">•</span>
+              <span class="mode-reward-text">جایزه برد: ۱۹۰ سکه</span>
+            </div>
+            <span id="mode-note-3" class="mode-stake-note"></span>
           </div>
           <div class="mode-badge">۳</div>
         </button>
 
-        <button class="mode-card" onclick="startMatch(5)">
+        <button id="mode-card-5" class="mode-card" onclick="promptStartMatch(5)">
           <div class="mode-info">
             <span class="mode-title">بازی پنج دست</span>
             <span class="mode-desc">اولین بازیکنی که ۵ دست ببرد برنده کامل است</span>
+            <div class="mode-stake-row">
+              <span class="mode-stake-inline">
+                <svg class="mode-stake-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10.5" fill="url(#coinGold)" stroke="#78350f" stroke-width="1.4" />
+                  <circle cx="12" cy="12" r="7.5" fill="none" stroke="#fef9c3" stroke-opacity="0.7" stroke-width="1.1" />
+                </svg>
+                <span>نیاز به ۲۵۰ سکه</span>
+              </span>
+              <span class="mode-stake-sep">•</span>
+              <span class="mode-reward-text">جایزه برد: ۴۷۵ سکه</span>
+            </div>
+            <span id="mode-note-5" class="mode-stake-note"></span>
           </div>
           <div class="mode-badge">۵</div>
         </button>
+      </div>
+
+      <div class="menu-wallet-note">
+        در صورت برد، <strong>۱.۹ برابر</strong> سکه ورودی به کیف پول اضافه می‌شود و در صورت باخت سکه سوخت می‌شود.
+      </div>
+    </div>
+  </div>
+
+  <!-- مودال تایید کسر سکه پیش از شروع مسابقه -->
+  <div id="confirm-modal" class="round-modal">
+    <div class="round-modal-box">
+      <div id="confirm-modal-title" class="round-modal-title">تایید ورود به مسابقه</div>
+      <div class="stake-summary-box">
+        <div class="stake-summary-row">
+          <span>سکه ورودی</span>
+          <strong id="confirm-stake-coins">۲۵ سکه</strong>
+        </div>
+        <div class="stake-summary-row reward">
+          <span>جایزه برد (×۱.۹)</span>
+          <strong id="confirm-reward-text">۴۷.۵ سکه (۴۷,۵۰۰ تومان)</strong>
+        </div>
+        <div class="stake-summary-row">
+          <span>موجودی سکه پس از کسر</span>
+          <strong id="confirm-remaining-coins">۰ سکه</strong>
+        </div>
+      </div>
+      <div class="modal-warning-text">
+        در صورت باخت یا ترک بازی، سکه ورودی سوخت می‌شود و در صورت برد جایزه به کیف پول شما اضافه خواهد شد.
+      </div>
+      <div class="modal-actions-row">
+        <button id="confirm-start-btn" class="round-modal-btn">کسر سکه و شروع</button>
+        <button id="confirm-cancel-btn" class="round-modal-btn secondary" onclick="closeConfirmModal()">انصراف</button>
       </div>
     </div>
   </div>
@@ -801,6 +985,7 @@
           <span id="modal-score-black" class="score-num">0</span>
         </div>
       </div>
+      <div id="modal-stake-result" class="stake-summary-box" style="display:none;"></div>
       <button id="round-modal-btn" class="round-modal-btn">شروع دست بعدی</button>
     </div>
   </div>
@@ -845,8 +1030,37 @@
   <script>
     const tg = window.Telegram && window.Telegram.WebApp;
 
+    const MATCH_STAKES = {
+      1: 25,
+      3: 100,
+      5: 250
+    };
+    const PAYOUT_MULTIPLIER = 1.9;
+    const COIN_PRICE_TOMAN = 1000;
+
     function toPersianDigits(num) {
       return String(num).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    }
+
+    function formatToman(amount) {
+      return `${toPersianDigits(Number(amount).toLocaleString('en-US'))} تومان`;
+    }
+
+    function calcRewardCoins(stakeCoins) {
+      return Math.round(stakeCoins * PAYOUT_MULTIPLIER * 10) / 10;
+    }
+
+    function calcRewardToman(stakeCoins) {
+      return Math.round(stakeCoins * PAYOUT_MULTIPLIER * COIN_PRICE_TOMAN);
+    }
+
+    function formatCoinValue(val) {
+      return Number.isInteger(val) ? toPersianDigits(val) : toPersianDigits(val.toFixed(1));
+    }
+
+    function showNotice(msg) {
+      if (tg && tg.showAlert) tg.showAlert(msg);
+      else alert(msg);
     }
 
     // استخراج اطلاعات کاربر و موجودی سکه از پارامترهای URL یا Telegram WebApp
@@ -857,12 +1071,15 @@
     const playerProfile = {
       id: urlParams.get('uid') || (tgUser ? String(tgUser.id) : 'guest'),
       name: urlParams.get('name') || (tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : 'بازیکن نردینو'),
-      coins: Math.max(0, parseInt(urlParams.get('coins') || '0', 10) || 0)
+      coins: Math.max(0, parseInt(urlParams.get('coins') || '0', 10) || 0),
+      walletBalance: Math.max(0, parseInt(urlParams.get('wallet') || '0', 10) || 0)
     };
     let pendingWebAppResult = null;
+    let pendingStartTarget = null;
+    let isStartingMatch = false;
 
     async function postApiJson(path, body) {
-      if (!apiBase) return false;
+      if (!apiBase) return null;
       try {
         const res = await fetch(`${apiBase}${path}`, {
           method: 'POST',
@@ -875,9 +1092,21 @@
             initData: tg && tg.initData ? tg.initData : ''
           })
         });
-        return res.ok;
+        const data = await res.json().catch(() => ({}));
+        return { ok: res.ok, data };
       } catch (_) {
-        return false;
+        return { ok: false, data: {} };
+      }
+    }
+
+    function notifyParentProfile(eventName) {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'NARDINO_MATCH_EVENT',
+          event: eventName,
+          coins: playerProfile.coins,
+          walletBalance: playerProfile.walletBalance
+        }, '*');
       }
     }
 
@@ -894,6 +1123,21 @@
       returnToMenu();
     }
 
+    function updateModeCardsState() {
+      [1, 3, 5].forEach((target) => {
+        const card = document.getElementById(`mode-card-${target}`);
+        const note = document.getElementById(`mode-note-${target}`);
+        const req = MATCH_STAKES[target];
+        const enough = playerProfile.coins >= req;
+        if (card) card.classList.toggle('insufficient', !enough);
+        if (note) {
+          note.textContent = enough
+            ? ''
+            : `موجودی کافی نیست (نیاز به ${toPersianDigits(req - playerProfile.coins)} سکه بیشتر)`;
+        }
+      });
+    }
+
     function updateUserHUD() {
       const nameEl = document.getElementById('hud-username');
       const avatarEl = document.getElementById('hud-avatar');
@@ -901,6 +1145,7 @@
       if (nameEl) nameEl.textContent = playerProfile.name;
       if (avatarEl) avatarEl.textContent = (playerProfile.name || 'ن').trim().charAt(0);
       if (coinsEl) coinsEl.textContent = toPersianDigits(playerProfile.coins);
+      updateModeCardsState();
     }
 
     updateUserHUD();
@@ -910,6 +1155,9 @@
       if (event.data && event.data.type === 'NARDINO_SET_PROFILE') {
         if (typeof event.data.coins === 'number') {
           playerProfile.coins = Math.max(0, Math.floor(event.data.coins));
+        }
+        if (typeof event.data.walletBalance === 'number') {
+          playerProfile.walletBalance = Math.max(0, Math.floor(event.data.walletBalance));
         }
         if (typeof event.data.name === 'string' && event.data.name.trim()) {
           playerProfile.name = event.data.name.trim();
@@ -963,6 +1211,10 @@
 
     let matchState = {
       targetWins: 1,
+      stakeCoins: 25,
+      rewardCoins: 47.5,
+      rewardToman: 47500,
+      matchId: null,
       scores: { white: 0, black: 0 },
       active: false,
       gameType: 'normal',
@@ -994,11 +1246,96 @@
       pill.textContent = `${w} - ${b} (تا ${t})`;
     }
 
-    function startMatch(targetWins) {
+    function closeConfirmModal() {
+      pendingStartTarget = null;
+      document.getElementById('confirm-modal').classList.remove('visible');
+    }
+
+    function promptStartMatch(targetWins) {
+      haptic('impact');
+      const stakeCoins = MATCH_STAKES[targetWins] || 25;
+      if (playerProfile.coins < stakeCoins) {
+        const shortage = stakeCoins - playerProfile.coins;
+        showNotice(
+          `برای شروع بازی ${toPersianDigits(targetWins)} دست به ${toPersianDigits(stakeCoins)} سکه نیاز دارید.\n` +
+          `موجودی فعلی شما: ${toPersianDigits(playerProfile.coins)} سکه (${toPersianDigits(shortage)} سکه کم دارید).\n` +
+          `لطفاً از فروشگاه سکه در ربات، سکه تهیه کنید.`
+        );
+        return;
+      }
+
+      pendingStartTarget = targetWins;
+      const rewardCoins = calcRewardCoins(stakeCoins);
+      const rewardToman = calcRewardToman(stakeCoins);
+      const modeName = targetWins === 1 ? 'یک دست' : targetWins === 3 ? 'سه دست' : 'پنج دست';
+
+      document.getElementById('confirm-modal-title').textContent = `شروع بازی ${modeName}`;
+      document.getElementById('confirm-stake-coins').textContent = `${toPersianDigits(stakeCoins)} سکه`;
+      document.getElementById('confirm-reward-text').textContent =
+        `${formatCoinValue(rewardCoins)} سکه (${formatToman(rewardToman)})`;
+      document.getElementById('confirm-remaining-coins').textContent =
+        `${toPersianDigits(playerProfile.coins - stakeCoins)} سکه`;
+
+      const startBtn = document.getElementById('confirm-start-btn');
+      startBtn.disabled = false;
+      startBtn.textContent = 'کسر سکه و شروع';
+      startBtn.onclick = () => confirmAndStartMatch();
+
+      document.getElementById('confirm-modal').classList.add('visible');
+    }
+
+    async function confirmAndStartMatch() {
+      if (isStartingMatch || !pendingStartTarget) return;
+      const targetWins = pendingStartTarget;
+      const stakeCoins = MATCH_STAKES[targetWins] || 25;
+      if (playerProfile.coins < stakeCoins) {
+        closeConfirmModal();
+        return;
+      }
+
+      isStartingMatch = true;
+      const startBtn = document.getElementById('confirm-start-btn');
+      startBtn.disabled = true;
+      startBtn.textContent = 'در حال بررسی...';
+
+      let matchId = null;
+      if (apiBase) {
+        const res = await postApiJson('/api/start-match', { targetWins });
+        if (!res || !res.ok || !res.data || !res.data.ok) {
+          isStartingMatch = false;
+          closeConfirmModal();
+          if (res && res.data && typeof res.data.coins === 'number') {
+            playerProfile.coins = res.data.coins;
+            updateUserHUD();
+          }
+          showNotice('موجودی سکه شما برای شروع این مسابقه کافی نیست یا ارتباط با سرور برقرار نشد.');
+          return;
+        }
+        matchId = res.data.matchId || null;
+        if (typeof res.data.coins === 'number') {
+          playerProfile.coins = res.data.coins;
+        }
+      } else {
+        playerProfile.coins = Math.max(0, playerProfile.coins - stakeCoins);
+      }
+
+      isStartingMatch = false;
+      closeConfirmModal();
+      updateUserHUD();
+      notifyParentProfile('match_started');
+
+      startMatch(targetWins, stakeCoins, matchId);
+    }
+
+    function startMatch(targetWins, stakeCoins, matchId = null) {
       haptic('impact');
       clearAITimers();
       matchState = {
         targetWins,
+        stakeCoins,
+        rewardCoins: calcRewardCoins(stakeCoins),
+        rewardToman: calcRewardToman(stakeCoins),
+        matchId,
         scores: { white: 0, black: 0 },
         active: true,
         gameType: 'normal',
@@ -1016,8 +1353,10 @@
       stopTurnTimer();
       matchState.active = false;
       document.getElementById('round-modal').classList.remove('visible');
+      document.getElementById('confirm-modal').classList.remove('visible');
       document.getElementById('top-right-hud').style.display = 'flex';
       document.getElementById('start-screen').classList.remove('hidden');
+      updateUserHUD();
     }
 
     function handleRoundWin(winnerColor, reasonText = '') {
@@ -1045,6 +1384,7 @@
       const modal = document.getElementById('round-modal');
       const modalTitle = document.getElementById('round-modal-title');
       const modalBtn = document.getElementById('round-modal-btn');
+      const stakeBox = document.getElementById('modal-stake-result');
 
       document.getElementById('modal-score-white').textContent = toPersianDigits(matchState.scores.white);
       document.getElementById('modal-score-black').textContent = toPersianDigits(matchState.scores.black);
@@ -1056,21 +1396,67 @@
           winner: winnerColor,
           whiteScore: matchState.scores.white,
           blackScore: matchState.scores.black,
+          stakeCoins: matchState.stakeCoins,
+          matchId: matchState.matchId,
           reason: reasonText || '',
           gameType: 'normal'
         };
         pendingWebAppResult = resultPayload;
-        postApiJson('/api/game-result', resultPayload);
 
-        modalTitle.textContent = winnerColor === HUMAN_COLOR
-          ? '🏆 تبریک! شما برنده کامل مسابقه شدید!'
-          : '🤖 هوش مصنوعی برنده کامل مسابقه شد!';
+        if (apiBase) {
+          postApiJson('/api/game-result', resultPayload).then((res) => {
+            if (res && res.ok && res.data) {
+              if (typeof res.data.coins === 'number') playerProfile.coins = res.data.coins;
+              if (typeof res.data.walletBalance === 'number') playerProfile.walletBalance = res.data.walletBalance;
+              updateUserHUD();
+              notifyParentProfile('match_finished');
+            }
+          });
+        } else {
+          if (winnerColor === HUMAN_COLOR) {
+            playerProfile.walletBalance += matchState.rewardToman;
+          }
+          notifyParentProfile('match_finished');
+        }
+
+        stakeBox.style.display = 'flex';
+        if (winnerColor === HUMAN_COLOR) {
+          modalTitle.textContent = '🏆 تبریک! شما برنده کامل مسابقه شدید!';
+          stakeBox.innerHTML = `
+            <div class="stake-summary-row">
+              <span>سکه ورودی</span>
+              <strong>${toPersianDigits(matchState.stakeCoins)} سکه</strong>
+            </div>
+            <div class="stake-summary-row reward">
+              <span>جایزه برد (×۱.۹)</span>
+              <strong>+${formatCoinValue(matchState.rewardCoins)} سکه</strong>
+            </div>
+            <div class="stake-summary-row reward">
+              <span>واریز به کیف پول</span>
+              <strong>+${formatToman(matchState.rewardToman)}</strong>
+            </div>
+          `;
+        } else {
+          modalTitle.textContent = '🤖 هوش مصنوعی برنده کامل مسابقه شد!';
+          stakeBox.innerHTML = `
+            <div class="stake-summary-row loss">
+              <span>سکه سوخت‌شده</span>
+              <strong>-${toPersianDigits(matchState.stakeCoins)} سکه</strong>
+            </div>
+            <div class="stake-summary-row">
+              <span>موجودی باقی‌مانده سکه</span>
+              <strong>${toPersianDigits(playerProfile.coins)} سکه</strong>
+            </div>
+          `;
+        }
+
         modalBtn.textContent = 'ثبت نتیجه و بازگشت به منو';
         modalBtn.onclick = () => {
           haptic('light');
           flushWebAppResultAndReturn();
         };
       } else {
+        stakeBox.style.display = 'none';
         modalTitle.textContent = reasonText
           ? `${reasonText} • دست به نفع ${winnerName} تمام شد`
           : `✨ ${winnerName} این دست را برد!`;
@@ -1822,16 +2208,40 @@
 
     function leaveGame() {
       haptic('impact');
-      const doLeave = () => {
-        returnToMenu();
+      const confirmMsg = `آیا می‌خواهید از بازی خارج شوید؟ در صورت خروج، ${toPersianDigits(matchState.stakeCoins)} سکه ورودی شما سوخت می‌شود.`;
+
+      const doForfeit = () => {
+        if (!state.gameOver && matchState.active) {
+          const resultPayload = {
+            targetWins: matchState.targetWins,
+            winner: AI_COLOR,
+            whiteScore: matchState.scores.white,
+            blackScore: matchState.targetWins,
+            stakeCoins: matchState.stakeCoins,
+            matchId: matchState.matchId,
+            reason: 'ترک بازی',
+            gameType: 'normal'
+          };
+          pendingWebAppResult = resultPayload;
+          if (apiBase) {
+            postApiJson('/api/game-result', resultPayload).then(() => {
+              notifyParentProfile('match_finished');
+            });
+          } else {
+            notifyParentProfile('match_finished');
+          }
+          flushWebAppResultAndReturn();
+        } else {
+          returnToMenu();
+        }
       };
 
       if (tg && tg.showConfirm) {
-        tg.showConfirm('آیا می‌خواهید از این مسابقه خارج شوید و به منوی اصلی برگردید؟', (confirmed) => {
-          if (confirmed) doLeave();
+        tg.showConfirm(confirmMsg, (confirmed) => {
+          if (confirmed) doForfeit();
         });
-      } else if (confirm('آیا می‌خواهید از این مسابقه خارج شوید و به منوی اصلی برگردید؟')) {
-        doLeave();
+      } else if (confirm(confirmMsg)) {
+        doForfeit();
       }
     }
 
