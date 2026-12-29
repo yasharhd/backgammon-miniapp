@@ -840,6 +840,165 @@
       0%, 100% { transform: scale(0.95); opacity: 0.92; }
       50% { transform: scale(1.04); opacity: 1; }
     }
+
+    /* ================= صفحه در انتظار حریف (بدون تایمر) ================= */
+    .matchmaking-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 130;
+      background: radial-gradient(circle at top, #3b2113 0%, #1c120c 68%, #120b07 100%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .matchmaking-overlay.visible {
+      display: flex;
+    }
+
+    .matchmaking-card {
+      width: 100%;
+      max-width: 344px;
+      background: linear-gradient(160deg, #3e2415, #23140b);
+      border: 2px solid rgba(250, 204, 21, 0.65);
+      border-radius: 20px;
+      padding: 30px 22px 26px;
+      text-align: center;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.78), 0 0 28px rgba(250, 204, 21, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .mm-spinner-wrap {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mm-spinner-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 4px solid rgba(250, 204, 21, 0.18);
+      border-top-color: #facc15;
+      border-right-color: #4ade80;
+      animation: mmSpin 1.05s linear infinite;
+    }
+
+    .mm-spinner-ring.found {
+      animation: none;
+      border-color: #4ade80;
+      box-shadow: 0 0 20px rgba(74, 222, 128, 0.45);
+    }
+
+    .mm-spinner-core {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, rgba(250, 204, 21, 0.2), rgba(28, 18, 12, 0.92));
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 900;
+      color: #fde047;
+    }
+
+    @keyframes mmSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .mm-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: #fef9c3;
+      line-height: 1.35;
+    }
+
+    .mm-subtitle {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #cbb59d;
+      line-height: 1.6;
+    }
+
+    .mm-opponent-box {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(250, 204, 21, 0.28);
+      border-radius: 14px;
+      padding: 11px 14px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .mm-opponent-box.visible {
+      display: flex;
+    }
+
+    .mm-opponent-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #475569, #1e293b);
+      border: 1.5px solid #facc15;
+      color: #fef9c3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .mm-opponent-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: right;
+      line-height: 1.3;
+    }
+
+    .mm-opponent-label {
+      font-size: 10.5px;
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    .mm-opponent-name {
+      font-size: 15px;
+      color: #fef9c3;
+      font-weight: 900;
+    }
+
+    .mm-mode-note {
+      font-size: 11.5px;
+      color: #d6c3ad;
+      opacity: 0.88;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .opponent-header-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: #cbb59d;
+      white-space: nowrap;
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.1;
+      margin-top: 1px;
+    }
   </style>
 </head>
 <body>
@@ -970,6 +1129,26 @@
     </div>
   </div>
 
+  <!-- صفحه در انتظار حریف (۷ تا ۸ ثانیه، بدون تایمر) -->
+  <div id="matchmaking-overlay" class="matchmaking-overlay" aria-live="polite">
+    <div class="matchmaking-card">
+      <div class="mm-spinner-wrap">
+        <div id="mm-spinner-ring" class="mm-spinner-ring"></div>
+        <div id="mm-spinner-core" class="mm-spinner-core">🎲</div>
+      </div>
+      <div id="mm-title" class="mm-title">در انتظار حریف...</div>
+      <div id="mm-subtitle" class="mm-subtitle">در حال جستجو برای بازیکن آنلاین</div>
+      <div id="mm-opponent-box" class="mm-opponent-box">
+        <div id="mm-opponent-avatar" class="mm-opponent-avatar">ح</div>
+        <div class="mm-opponent-info">
+          <span class="mm-opponent-label">حریف شما آماده است</span>
+          <span id="mm-opponent-name" class="mm-opponent-name">—</span>
+        </div>
+      </div>
+      <div id="mm-mode-note" class="mm-mode-note"></div>
+    </div>
+  </div>
+
   <!-- پنجره پایان هر دست / اعلام قهرمان کل بازی -->
   <div id="round-modal" class="round-modal">
     <div class="round-modal-box">
@@ -981,7 +1160,7 @@
         </div>
         <div id="modal-target-label" class="score-divider">تا ۳</div>
         <div class="score-side">
-          <span class="score-label">حریف (سیاه)</span>
+          <span id="modal-label-black" class="score-label">حریف (سیاه)</span>
           <span id="modal-score-black" class="score-num">0</span>
         </div>
       </div>
@@ -999,6 +1178,7 @@
       </div>
       <div class="top-center">
         <div id="brand-header" class="brand-title">نردینو</div>
+        <div id="opponent-header-tag" class="opponent-header-tag" style="display:none;"></div>
       </div>
       <div class="top-left">
         <button id="btn-leave" class="btn-leave">ترک بازی</button>
@@ -1038,6 +1218,37 @@
     const PAYOUT_MULTIPLIER = 1.9;
     const COIN_PRICE_TOMAN = 1000;
 
+    // ۱۰۰ نام کاربری پرکاربرد ایرانی برای نمایش تصادفی نام حریف
+    const IRANIAN_OPPONENT_NAMES = [
+      'امیرحسین', 'مهدی', 'محمدرضا', 'علیرضا', 'پارسا',
+      'سینا', 'کیان', 'آرش', 'مبین', 'سارا',
+      'نگار', 'مهسا', 'یاسمین', 'فاطمه', 'زهرا',
+      'مریم', 'رضا', 'سعید', 'حسین', 'مسعود',
+      'میلاد', 'فرهاد', 'بهنام', 'سهراب', 'نیکان',
+      'پویا', 'ایمان', 'عرفان', 'شایان', 'دانیال',
+      'ماهان', 'پرهام', 'رادین', 'سامان', 'کامران',
+      'پژمان', 'اشکان', 'نوید', 'حمید', 'کریم',
+      'احسان', 'بهروز', 'توحید', 'رامین', 'مصطفی',
+      'هادی', 'جواد', 'عباس', 'صادق', 'داوود',
+      'شهاب', 'آرمان', 'کاوه', 'مانی', 'باربد',
+      'سهند', 'امید', 'فرزاد', 'مجید', 'یوسف',
+      'اسماعیل', 'مرتضی', 'وحید', 'نسرین', 'نرگس',
+      'شیما', 'آناهیتا', 'سمیرا', 'الهام', 'پریسا',
+      'رکسانا', 'آیلین', 'دریا', 'باران', 'ترانه',
+      'غزل', 'بهار', 'ندا', 'لیلا', 'شبنم',
+      'سحر', 'مونا', 'هدیه', 'نیلوفر', 'مینا',
+      'نازنین', 'آرزو', 'مهناز', 'الناز', 'آزاده',
+      'فرشته', 'تینا', 'آوا', 'سودا', 'هستی',
+      'یاس', 'رومینا', 'ثنا', 'رها', 'مائده'
+    ];
+
+    function pickRandomIranianOpponent() {
+      const ownName = (playerProfile.name || '').trim();
+      const pool = IRANIAN_OPPONENT_NAMES.filter(n => n !== ownName);
+      const source = pool.length > 0 ? pool : IRANIAN_OPPONENT_NAMES;
+      return source[Math.floor(Math.random() * source.length)];
+    }
+
     function toPersianDigits(num) {
       return String(num).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
     }
@@ -1067,7 +1278,10 @@
     const urlParams = new URLSearchParams(window.location.search);
     const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
 
-    const apiBase = (urlParams.get('api') || '').replace(/\/+$/, '');
+    const rawApiParam = (urlParams.get('api') || '').trim();
+    const apiBase = (
+      rawApiParam || (urlParams.get('sameOriginApi') === '1' ? window.location.origin : '')
+    ).replace(/\/+$/, '');
     const playerProfile = {
       id: urlParams.get('uid') || (tgUser ? String(tgUser.id) : 'guest'),
       name: urlParams.get('name') || (tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : 'بازیکن نردینو'),
@@ -1077,6 +1291,35 @@
     let pendingWebAppResult = null;
     let pendingStartTarget = null;
     let isStartingMatch = false;
+    let heartbeatTimer = null;
+    let hasSentCloseForfeit = false;
+    let matchSettled = false;
+
+    const PENDING_MATCH_KEY = `nardino_pending_match_${playerProfile.id}`;
+
+    function savePendingMatchRecord(record) {
+      try {
+        if (!record) localStorage.removeItem(PENDING_MATCH_KEY);
+        else localStorage.setItem(PENDING_MATCH_KEY, JSON.stringify(record));
+      } catch (_) {}
+    }
+
+    function loadPendingMatchRecord() {
+      try {
+        const raw = localStorage.getItem(PENDING_MATCH_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function setClosingConfirmation(enabled) {
+      if (!tg) return;
+      try {
+        if (enabled && tg.enableClosingConfirmation) tg.enableClosingConfirmation();
+        else if (!enabled && tg.disableClosingConfirmation) tg.disableClosingConfirmation();
+      } catch (_) {}
+    }
 
     async function postApiJson(path, body) {
       if (!apiBase) return null;
@@ -1084,6 +1327,7 @@
         const res = await fetch(`${apiBase}${path}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
           body: JSON.stringify({
             ...body,
             userId: playerProfile.id,
@@ -1099,6 +1343,98 @@
       }
     }
 
+    function sendApiBeacon(path, body) {
+      if (!apiBase) return false;
+      const payloadStr = JSON.stringify({
+        ...body,
+        userId: playerProfile.id,
+        fullName: playerProfile.name,
+        username: tgUser && tgUser.username ? tgUser.username : '',
+        initData: tg && tg.initData ? tg.initData : ''
+      });
+      const url = `${apiBase}${path}`;
+      try {
+        if (navigator.sendBeacon) {
+          // استفاده از text/plain باعث می‌شود مرورگر بدون CORS preflight درخواست را حین بستن صفحه ارسال کند
+          const blob = new Blob([payloadStr], { type: 'text/plain;charset=UTF-8' });
+          if (navigator.sendBeacon(url, blob)) return true;
+        }
+      } catch (_) {}
+      try {
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          keepalive: true,
+          body: payloadStr
+        }).catch(() => {});
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function stopMatchHeartbeat() {
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+    }
+
+    function sendMatchHeartbeat() {
+      if (!apiBase || !matchState.active || matchSettled || !matchState.matchId) return;
+      postApiJson('/api/match-heartbeat', {
+        matchId: matchState.matchId,
+        whiteScore: matchState.scores.white,
+        blackScore: matchState.scores.black
+      });
+    }
+
+    function startMatchHeartbeat() {
+      stopMatchHeartbeat();
+      if (!apiBase || !matchState.matchId) return;
+      sendMatchHeartbeat();
+      heartbeatTimer = setInterval(sendMatchHeartbeat, 10000);
+    }
+
+    function buildCloseForfeitPayload() {
+      if (pendingWebAppResult && pendingWebAppResult.winner === AI_COLOR) {
+        return pendingWebAppResult;
+      }
+      return {
+        targetWins: matchState.targetWins,
+        winner: AI_COLOR,
+        whiteScore: matchState.scores.white,
+        blackScore: Math.max(matchState.scores.black, matchState.targetWins),
+        stakeCoins: matchState.stakeCoins,
+        matchId: matchState.matchId,
+        reason: 'بستن مینی‌اپ',
+        gameType: 'normal'
+      };
+    }
+
+    function handleUnexpectedClose() {
+      if (!matchState.active || matchSettled || hasSentCloseForfeit) return;
+
+      // اگر کاربر دقیقاً پس از برد روی مودال پایان بازی مینی‌اپ را ببندد، نباید باخت ثبت شود
+      if (pendingWebAppResult && pendingWebAppResult.winner === HUMAN_COLOR) {
+        if (apiBase) {
+          hasSentCloseForfeit = true;
+          sendApiBeacon('/api/game-result', pendingWebAppResult);
+          savePendingMatchRecord(null);
+        }
+        return;
+      }
+
+      const forfeitPayload = buildCloseForfeitPayload();
+      savePendingMatchRecord(forfeitPayload);
+
+      if (apiBase) {
+        hasSentCloseForfeit = true;
+        sendApiBeacon('/api/game-result', forfeitPayload);
+        savePendingMatchRecord(null);
+      }
+    }
+
     function notifyParentProfile(eventName) {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({
@@ -1111,6 +1447,9 @@
     }
 
     function flushWebAppResultAndReturn() {
+      savePendingMatchRecord(null);
+      stopMatchHeartbeat();
+      setClosingConfirmation(false);
       if (pendingWebAppResult && !apiBase && tg && tg.sendData) {
         const payload = pendingWebAppResult;
         pendingWebAppResult = null;
@@ -1208,6 +1547,8 @@
     let timeLeft = TURN_DURATION_SECONDS;
     let aiActionTimer = null;
     let isAIThinking = false;
+    let matchmakingTimer = null;
+    let matchmakingFoundTimer = null;
 
     let matchState = {
       targetWins: 1,
@@ -1218,7 +1559,7 @@
       scores: { white: 0, black: 0 },
       active: false,
       gameType: 'normal',
-      opponentName: 'ربات'
+      opponentName: 'حریف'
     };
 
     const PIP_PATTERNS = {
@@ -1229,6 +1570,23 @@
       5: [1, 3, 5, 7, 9],
       6: [1, 3, 4, 6, 7, 9]
     };
+
+    function clearMatchmakingTimers() {
+      if (matchmakingTimer) {
+        clearTimeout(matchmakingTimer);
+        matchmakingTimer = null;
+      }
+      if (matchmakingFoundTimer) {
+        clearTimeout(matchmakingFoundTimer);
+        matchmakingFoundTimer = null;
+      }
+    }
+
+    function hideMatchmakingOverlay() {
+      clearMatchmakingTimers();
+      const overlay = document.getElementById('matchmaking-overlay');
+      if (overlay) overlay.classList.remove('visible');
+    }
 
     function clearAITimers() {
       if (aiActionTimer) {
@@ -1253,6 +1611,10 @@
 
     function promptStartMatch(targetWins) {
       haptic('impact');
+      if (!apiBase && loadPendingMatchRecord()) {
+        checkAndRecoverAbandonedMatch();
+        return;
+      }
       const stakeCoins = MATCH_STAKES[targetWins] || 25;
       if (playerProfile.coins < stakeCoins) {
         const shortage = stakeCoins - playerProfile.coins;
@@ -1324,12 +1686,19 @@
       updateUserHUD();
       notifyParentProfile('match_started');
 
-      startMatch(targetWins, stakeCoins, matchId);
+      startMatchmaking(targetWins, stakeCoins, matchId);
     }
 
-    function startMatch(targetWins, stakeCoins, matchId = null) {
-      haptic('impact');
+    function startMatchmaking(targetWins, stakeCoins, matchId = null) {
       clearAITimers();
+      clearMatchmakingTimers();
+      stopTurnTimer();
+
+      hasSentCloseForfeit = false;
+      matchSettled = false;
+      pendingWebAppResult = null;
+      const opponentName = pickRandomIranianOpponent();
+
       matchState = {
         targetWins,
         stakeCoins,
@@ -1339,19 +1708,87 @@
         scores: { white: 0, black: 0 },
         active: true,
         gameType: 'normal',
-        opponentName: 'ربات'
+        opponentName
       };
-      updateMatchPill();
+
+      savePendingMatchRecord({
+        targetWins,
+        winner: AI_COLOR,
+        whiteScore: 0,
+        blackScore: targetWins,
+        stakeCoins,
+        matchId,
+        reason: 'بستن مینی‌اپ',
+        gameType: 'normal'
+      });
+      setClosingConfirmation(true);
+      startMatchHeartbeat();
+
+      // نمایش صفحه در انتظار حریف (۷ تا ۸ ثانیه، بدون تایمر)
+      const overlay = document.getElementById('matchmaking-overlay');
+      const ring = document.getElementById('mm-spinner-ring');
+      const core = document.getElementById('mm-spinner-core');
+      const titleEl = document.getElementById('mm-title');
+      const subtitleEl = document.getElementById('mm-subtitle');
+      const oppBox = document.getElementById('mm-opponent-box');
+      const oppAvatar = document.getElementById('mm-opponent-avatar');
+      const oppNameEl = document.getElementById('mm-opponent-name');
+      const modeNote = document.getElementById('mm-mode-note');
+
+      const modeLabel = targetWins === 1 ? 'یک دست' : targetWins === 3 ? 'سه دست' : 'پنج دست';
+      if (ring) ring.classList.remove('found');
+      if (core) core.textContent = '🎲';
+      if (titleEl) titleEl.textContent = 'در انتظار حریف...';
+      if (subtitleEl) subtitleEl.textContent = 'در حال جستجو برای بازیکن هم‌سطح';
+      if (oppBox) oppBox.classList.remove('visible');
+      if (modeNote) modeNote.textContent = `مسابقه ${modeLabel} • ورودی ${toPersianDigits(stakeCoins)} سکه`;
+
       document.getElementById('round-modal').classList.remove('visible');
       document.getElementById('start-screen').classList.add('hidden');
       document.getElementById('top-right-hud').style.display = 'none';
+      if (overlay) overlay.classList.add('visible');
+
+      const waitMs = 7000 + Math.floor(Math.random() * 1000);
+      matchmakingTimer = setTimeout(() => {
+        if (!matchState.active) return;
+        haptic('success');
+        if (ring) ring.classList.add('found');
+        if (core) core.textContent = opponentName.charAt(0);
+        if (titleEl) titleEl.textContent = 'حریف پیدا شد!';
+        if (subtitleEl) subtitleEl.textContent = 'در حال آماده‌سازی تخته بازی...';
+        if (oppAvatar) oppAvatar.textContent = opponentName.charAt(0);
+        if (oppNameEl) oppNameEl.textContent = opponentName;
+        if (oppBox) oppBox.classList.add('visible');
+
+        matchmakingFoundTimer = setTimeout(() => {
+          if (!matchState.active) return;
+          hideMatchmakingOverlay();
+          startMatchBoard();
+        }, 850);
+      }, waitMs);
+    }
+
+    function startMatchBoard() {
+      haptic('impact');
+      updateMatchPill();
+      const oppTag = document.getElementById('opponent-header-tag');
+      if (oppTag) {
+        oppTag.textContent = `حریف: ${matchState.opponentName}`;
+        oppTag.style.display = 'block';
+      }
       initGame();
     }
 
     function returnToMenu() {
       clearAITimers();
+      hideMatchmakingOverlay();
       stopTurnTimer();
+      stopMatchHeartbeat();
+      setClosingConfirmation(false);
       matchState.active = false;
+      matchSettled = true;
+      const oppTag = document.getElementById('opponent-header-tag');
+      if (oppTag) oppTag.style.display = 'none';
       document.getElementById('round-modal').classList.remove('visible');
       document.getElementById('confirm-modal').classList.remove('visible');
       document.getElementById('top-right-hud').style.display = 'flex';
@@ -1389,6 +1826,8 @@
       document.getElementById('modal-score-white').textContent = toPersianDigits(matchState.scores.white);
       document.getElementById('modal-score-black').textContent = toPersianDigits(matchState.scores.black);
       document.getElementById('modal-target-label').textContent = `تا ${toPersianDigits(matchState.targetWins)}`;
+      const oppLabelEl = document.getElementById('modal-label-black');
+      if (oppLabelEl) oppLabelEl.textContent = `${matchState.opponentName} (سیاه)`;
 
       if (isMatchOver) {
         const resultPayload = {
@@ -1402,10 +1841,15 @@
           gameType: 'normal'
         };
         pendingWebAppResult = resultPayload;
+        savePendingMatchRecord(resultPayload);
 
         if (apiBase) {
+          stopMatchHeartbeat();
           postApiJson('/api/game-result', resultPayload).then((res) => {
             if (res && res.ok && res.data) {
+              matchSettled = true;
+              savePendingMatchRecord(null);
+              setClosingConfirmation(false);
               if (typeof res.data.coins === 'number') playerProfile.coins = res.data.coins;
               if (typeof res.data.walletBalance === 'number') playerProfile.walletBalance = res.data.walletBalance;
               updateUserHUD();
@@ -1437,7 +1881,7 @@
             </div>
           `;
         } else {
-          modalTitle.textContent = '🤖 هوش مصنوعی برنده کامل مسابقه شد!';
+          modalTitle.textContent = `🏆 ${matchState.opponentName} برنده کامل مسابقه شد!`;
           stakeBox.innerHTML = `
             <div class="stake-summary-row loss">
               <span>سکه سوخت‌شده</span>
@@ -1457,6 +1901,17 @@
         };
       } else {
         stakeBox.style.display = 'none';
+        savePendingMatchRecord({
+          targetWins: matchState.targetWins,
+          winner: AI_COLOR,
+          whiteScore: matchState.scores.white,
+          blackScore: Math.max(matchState.scores.black, matchState.targetWins),
+          stakeCoins: matchState.stakeCoins,
+          matchId: matchState.matchId,
+          reason: 'بستن مینی‌اپ',
+          gameType: 'normal'
+        });
+        sendMatchHeartbeat();
         modalTitle.textContent = reasonText
           ? `${reasonText} • دست به نفع ${winnerName} تمام شد`
           : `✨ ${winnerName} این دست را برد!`;
@@ -1464,6 +1919,7 @@
         modalBtn.onclick = () => {
           haptic('impact');
           modal.classList.remove('visible');
+          sendMatchHeartbeat();
           initGame();
         };
       }
@@ -2531,6 +2987,10 @@
             gameType: 'normal'
           };
           pendingWebAppResult = resultPayload;
+          matchSettled = true;
+          stopMatchHeartbeat();
+          setClosingConfirmation(false);
+          savePendingMatchRecord(null);
           if (apiBase) {
             postApiJson('/api/game-result', resultPayload).then(() => {
               notifyParentProfile('match_finished');
@@ -2553,6 +3013,76 @@
       }
     }
 
+    function checkAndRecoverAbandonedMatch() {
+      const saved = loadPendingMatchRecord();
+      if (!saved || !saved.targetWins) return;
+
+      if (apiBase) {
+        // در حالت API سرور خودش بازی را تسویه می‌کند؛ فقط یک بار برای اطمینان نتیجه را ارسال می‌کنیم
+        if (saved.matchId) {
+          postApiJson('/api/game-result', {
+            ...saved,
+            winner: saved.winner || AI_COLOR,
+            reason: saved.reason || 'بستن مینی‌اپ'
+          }).then(() => {
+            savePendingMatchRecord(null);
+          });
+        } else {
+          savePendingMatchRecord(null);
+        }
+        return;
+      }
+
+      // در حالت sendData (بدون BACKEND_API_URL)، سکه فوراً از نمایش کسر شده و کاربر باید باخت قبلی را ثبت کند
+      const lostStake = Number(saved.stakeCoins || MATCH_STAKES[saved.targetWins] || 25);
+      playerProfile.coins = Math.max(0, playerProfile.coins - lostStake);
+      updateUserHUD();
+
+      pendingWebAppResult = {
+        ...saved,
+        stakeCoins: lostStake,
+        winner: AI_COLOR,
+        blackScore: Math.max(Number(saved.blackScore || 0), Number(saved.targetWins || 1)),
+        reason: saved.reason || 'بستن مینی‌اپ'
+      };
+      const modal = document.getElementById('round-modal');
+      const modalTitle = document.getElementById('round-modal-title');
+      const modalBtn = document.getElementById('round-modal-btn');
+      const stakeBox = document.getElementById('modal-stake-result');
+
+      document.getElementById('modal-score-white').textContent = toPersianDigits(pendingWebAppResult.whiteScore || 0);
+      document.getElementById('modal-score-black').textContent = toPersianDigits(pendingWebAppResult.blackScore || 1);
+      document.getElementById('modal-target-label').textContent = `تا ${toPersianDigits(pendingWebAppResult.targetWins)}`;
+      modalTitle.textContent = '⚠️ مسابقه قبلی نیمه‌تمام بسته شد';
+      stakeBox.style.display = 'flex';
+      stakeBox.innerHTML = `
+        <div class="stake-summary-row loss">
+          <span>وضعیت</span>
+          <strong>باخت (بستن مینی‌اپ)</strong>
+        </div>
+        <div class="stake-summary-row loss">
+          <span>سکه سوخت‌شده</span>
+          <strong>-${toPersianDigits(lostStake)} سکه</strong>
+        </div>
+      `;
+      modalBtn.textContent = 'ثبت باخت در ربات و ادامه';
+      modalBtn.onclick = () => {
+        haptic('impact');
+        flushWebAppResultAndReturn();
+      };
+      modal.classList.add('visible');
+    }
+
+    // رویدادهای بسته‌شدن واقعی مینی‌اپ (دکمه بستن تلگرام، کشیدن به پایین یا بستن تب)
+    // در صورت سوئیچ موقت بین اپ‌ها، جریمه فوری رخ نمی‌دهد و اگر کاربر برنگردد سرور پس از ۹۰ ثانیه باخت را ثبت می‌کند
+    window.addEventListener('pagehide', handleUnexpectedClose);
+    window.addEventListener('beforeunload', handleUnexpectedClose);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && matchState.active && !matchSettled) {
+        sendMatchHeartbeat();
+      }
+    });
+
     document.getElementById('center-dice').addEventListener('click', handleUserDiceClick);
     document.getElementById('btn-leave').addEventListener('click', leaveGame);
     window.addEventListener('resize', () => {
@@ -2567,6 +3097,7 @@
     }
 
     buildBoardDOM();
+    checkAndRecoverAbandonedMatch();
   </script>
 </body>
 </html>
