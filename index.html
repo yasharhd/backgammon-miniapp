@@ -2378,13 +2378,14 @@
     }
 
     function getBlotHitDanger(sim, pointIdx, color) {
-      // Returns weighted hit likelihood considering direct (1..6), bar, and indirect (7..12) shots
+      // Computes weighted single-turn hit probability considering bar entry (including 2+ on bar), direct (1..6), and indirect (7..12) shots
       const opp = color === 'white' ? 'black' : 'white';
-      const oppOnBar = sim.bar[opp] > 0;
+      const oppBarCount = sim.bar[opp];
+      const oppOnBar = oppBarCount > 0;
       let directShots = 0;
       let indirectShots = 0;
 
-      // Dice combinations (out of 36 rolls) covering distance d
+      // Exact two-dice combinations (out of 36 rolls) containing/summing to distance d
       const DIRECT_ROLL_WEIGHT = [0, 11, 12, 14, 15, 15, 17];
       const INDIRECT_ROLL_WEIGHT = [0, 0, 0, 0, 0, 0, 0, 6, 6, 5, 3, 2, 3];
 
@@ -2401,10 +2402,32 @@
 
         const distFromOppStart = 25 - getPipDistFromHome(pointIdx, opp);
         if (distFromOppStart >= 1 && distFromOppStart <= 6) {
+          // If 2+ checkers are on the bar, opponent only needs that die to enter & hit this blot
           directShots += DIRECT_ROLL_WEIGHT[distFromOppStart];
-        } else if (distFromOppStart >= 7 && distFromOppStart <= 12) {
-          indirectShots += INDIRECT_ROLL_WEIGHT[distFromOppStart] * 0.55 * barEntryOpenFactor;
+        } else if (oppBarCount === 1 && distFromOppStart >= 7 && distFromOppStart <= 12) {
+          // Entering with 1 checker then advancing the second die (only possible when oppBarCount === 1)
+          const firstHalf = Math.max(0, distFromOppStart - 6);
+          const secondMax = Math.min(6, distFromOppStart - 1);
+          let hasOpenEntry = false;
+          for (let s = firstHalf; s <= secondMax; s++) {
+            const rem = distFromOppStart - s;
+            if (rem < 1 || rem > 6) continue;
+            const entryIdx = opp === 'black' ? s : 25 - s;
+            const pt = sim.points[entryIdx];
+            if (!(pt.color === color && pt.count >= 2)) {
+              hasOpenEntry = true;
+              break;
+            }
+          }
+          if (hasOpenEntry) {
+            indirectShots += INDIRECT_ROLL_WEIGHT[distFromOppStart] * 0.72 * barEntryOpenFactor;
+          }
         }
+      }
+
+      // If opponent has 2+ checkers on the bar, board checkers cannot move on this turn (except via bar entry doubles)
+      if (oppBarCount >= 2) {
+        return Math.min(0.92, directShots / 36);
       }
 
       const oppMovesForward = opp === 'black' ? 1 : -1;
@@ -2415,9 +2438,10 @@
         if (att.color !== opp || att.count <= 0) continue;
 
         if (d <= 6) {
-          const spareBonus = att.count >= 3 ? 1.15 : (att.count === 1 ? 0.92 : 0.72);
-          // If opp has checkers on the bar, board checkers can only hit if opp enters first
-          const enterMult = oppOnBar ? (barEntryOpenFactor * 0.45) : 1.0;
+          // A checker on a 2-checker point can still hit if the gain outweighs breaking the point
+          const spareBonus = att.count >= 3 ? 1.08 : (att.count === 1 ? 1.0 : 0.88);
+          // With 1 checker on the bar, board checkers can only hit if opponent enters first
+          const enterMult = oppOnBar ? (barEntryOpenFactor * 0.42) : 1.0;
           directShots += DIRECT_ROLL_WEIGHT[d] * spareBonus * enterMult;
         } else if (!oppOnBar) {
           let hasOpenStep = false;
@@ -2434,52 +2458,111 @@
             }
           }
           if (hasOpenStep) {
-            const spareBonus = att.count >= 3 ? 1.0 : (att.count === 1 ? 0.85 : 0.65);
+            const spareBonus = att.count >= 3 ? 1.02 : (att.count === 1 ? 0.90 : 0.72);
             indirectShots += INDIRECT_ROLL_WEIGHT[d] * spareBonus;
           }
         }
       }
 
-      const directProb = Math.min(0.92, directShots / 36);
-      const indirectProb = Math.min(0.45, indirectShots / 36);
-      return directProb + indirectProb * 0.62;
+      const directProb = Math.min(0.95, directShots / 36);
+      const indirectProb = Math.min(0.50, indirectShots / 36);
+      return directProb + indirectProb * 0.65;
     }
 
-    function evaluateSingleSide(sim, color, sideToMove) {
+    function getPipCount(sim, color) {
+      let total = sim.bar[color] * 25;
+      for (let dist = 1; dist <= 24; dist++) {
+        const idx = color === 'black' ? 25 - dist : dist;
+        const pt = sim.points[idx];
+        if (pt.color === color && pt.count > 0) total += dist * pt.count;
+      }
+      return total;
+    }
+
+    function isPointMadeBy(sim, dist, color) {
+      const idx = color === 'black' ? 25 - dist : dist;
+      return sim.points[idx].color === color && sim.points[idx].count >= 2;
+    }
+
+    function getDanceCostPoints(oppHomeMade) {
+      // Exact expected turns lost on the bar from dancing against a home board of oppHomeMade points
+      if (oppHomeMade <= 0) return 0;
+      if (oppHomeMade >= 6) return 115;
+      const pDance = (oppHomeMade / 6) * (oppHomeMade / 6);
+      const expectedMissedTurns = pDance / (1 - pDance);
+      // Average turn moves ~8.17 pips (scaled by 2.6 pts/pip) + tempo/closeout hazard
+      return expectedMissedTurns * 8.17 * 2.6 + oppHomeMade * 4.5;
+    }
+
+    function evaluateSingleSide(sim, color, sideToMove, ownPip, oppPip) {
+      const PIP_WEIGHT = 2.6;
       const opp = color === 'white' ? 'black' : 'white';
       const { isPureRace, oppMaxBackDist } = getContactInfo(sim, color);
       const ownHomeMade = countHomeMadePoints(sim, color);
       const oppHomeMade = countHomeMadePoints(sim, opp);
-      // Blots are immediately shootable if opponent rolls next; much safer if it is our own turn to roll/cover
       const isOppToMove = sideToMove === opp;
-      const blotExposureMult = isOppToMove ? 1.15 : 0.22;
+      const blotExposureMult = isOppToMove ? 1.05 : 0.22;
+      const pipLead = oppPip - ownPip; // > 0 means WE are ahead in the race
+      const oppDanceCost = getDanceCostPoints(oppHomeMade);
 
-      let score = 0;
+      // Compute exact bear-off / crossover EPC wastage so pure-race and contact share ONE continuous scale
+      const canOff = canBearOff(color, sim);
+      const remainingCheckers = 15 - sim.off[color];
+      let epcWastagePips = 0;
 
-      // 1. Checkers borne off
-      score += sim.off[color] * 62;
-      if (isPureRace && canBearOff(color, sim)) {
-        score += sim.off[color] * 18;
+      if (isPureRace) {
+        let highestDist = 0;
+        let gaps = 0;
+        for (let dist = 1; dist <= 24; dist++) {
+          const idx = color === 'black' ? 25 - dist : dist;
+          const pt = sim.points[idx];
+          if (pt.color !== color || pt.count <= 0) continue;
+          if (dist > highestDist) highestDist = dist;
+          if (dist >= 7) {
+            epcWastagePips += pt.count * Math.floor((dist - 1) / 6) * 0.9;
+          }
+        }
+        epcWastagePips += remainingCheckers * 0.38;
+        if (canOff) {
+          for (let dist = 1; dist < highestDist; dist++) {
+            const idx = color === 'black' ? 25 - dist : dist;
+            if (!(sim.points[idx].color === color && sim.points[idx].count > 0)) gaps++;
+          }
+          epcWastagePips += gaps * 1.65;
+          const p6 = sim.points[color === 'black' ? 19 : 6];
+          const p5 = sim.points[color === 'black' ? 20 : 5];
+          const p4 = sim.points[color === 'black' ? 21 : 4];
+          const p1 = sim.points[color === 'black' ? 24 : 1];
+          const p2 = sim.points[color === 'black' ? 23 : 2];
+          if (p6.color === color && p6.count > 0) epcWastagePips += (p6.count % 2 === 1 ? 0.95 : 0) + Math.max(0, p6.count - 3) * 0.85;
+          if (p5.color === color && p5.count > 0) epcWastagePips += (p5.count % 2 === 1 ? 0.65 : 0) + Math.max(0, p5.count - 3) * 0.55;
+          if (p4.color === color && p4.count > 0) epcWastagePips += Math.max(0, p4.count - 4) * 0.45;
+          if (p1.color === color && p1.count >= 4) epcWastagePips += (p1.count - 3) * 0.85;
+          if (p2.color === color && p2.count >= 4) epcWastagePips += (p2.count - 3) * 0.60;
+          if (remainingCheckers % 2 === 1) epcWastagePips += 0.75;
+        }
+        return -(ownPip + epcWastagePips) * PIP_WEIGHT + sim.off[color] * 9.5 + (canOff ? 8 : 0);
       }
 
-      // 2. Bar equity (exponentially worse if opponent's home board is strong)
+      // CONTACT GAME EVALUATION (unified PIP_WEIGHT = 2.6 scale so crossing into a pure race is smooth)
+      let score = -ownPip * PIP_WEIGHT + sim.off[color] * 12;
+
+      // 1. Dynamic bar penalty (pip loss is already inside ownPip, so only add expected dance + tempo cost!)
       if (sim.bar[color] > 0) {
-        const danceFactor = ownHomeMade >= 0 ? (oppHomeMade / 6) : 0;
-        const barPenalty = 42 + danceFactor * danceFactor * 110 + oppHomeMade * 9;
-        score -= sim.bar[color] * barPenalty;
+        score -= sim.bar[color] * (7.5 + oppDanceCost * 1.08);
       }
 
-      // Strategic point values indexed by distance from OWN home (1..24)
-      // 5-pt (golden point) > 4-pt > 6-pt > 7-pt (bar) > 3-pt > 8-pt > 2-pt > 1-pt
+      // Strategic made-point values indexed by distance from OWN home (1..24)
+      // Golden 5-pt (24) > 4-pt (19) > 6-pt (17) = 7-pt bar (17) > 3-pt (13) > 8-pt (12) > 20-pt anchor (21)
+      // Crucially: 24-pt (ace anchor) is LOW (2.5) so escaping back checkers is rewarded, not punished!
       const MADE_PT_VALUE = [
         0,
-        5.0, 10.5, 15.0, 20.0, 26.0, 19.5, // 1..6 (home board)
-        19.0, 14.0, 10.0, 7.5, 5.5, 12.5,  // 7..12 (bar & midpoint)
-        13.0, 5.0, 4.0, 5.0, 8.0, 12.0,    // 13..18 (outer & opp bar)
-        11.5, 24.0, 21.0, 13.5, 9.0, 6.0   // 19..24 (opp home anchors! 20 = golden anchor!)
+        2.5, 6.0, 12.5, 19.0, 24.5, 17.5,  // 1..6 (own home board)
+        17.5, 12.0, 8.5, 6.0, 4.5, 11.5,   // 7..12 (bar, 8-pt, outer)
+        12.0, 4.5, 4.0, 4.5, 7.0, 11.0,    // 13..18 (midpoint & opp bar)
+        10.5, 21.5, 18.0, 11.0, 6.0, 2.5   // 19..24 (opp home anchors!)
       ];
 
-      let pipCount = sim.bar[color] * 25;
       let primeRun = 0;
       let bestPrimeRun = 0;
       let bestPrimeStartDist = 0;
@@ -2488,9 +2571,7 @@
       let homeAnchorsInOpp = 0;
       let totalMadePoints = 0;
       let blotCount = 0;
-      let bearoffWastage = 0;
-      let highestHomeOccupied = 0;
-      let homeCheckers = 0;
+      let builderSpares = 0;
 
       for (let dist = 1; dist <= 24; dist++) {
         const idx = color === 'black' ? 25 - dist : dist;
@@ -2498,54 +2579,75 @@
         const isOwn = pt.color === color && pt.count > 0;
 
         if (isOwn) {
-          pipCount += dist * pt.count;
-
           if (dist <= 2) deepCheckers += pt.count;
           if (dist >= 19) backCheckersInOppHome += pt.count;
-          if (dist <= 6) {
-            homeCheckers += pt.count;
-            if (dist > highestHomeOccupied) highestHomeOccupied = dist;
-          }
 
           if (pt.count >= 2) {
             totalMadePoints++;
             score += MADE_PT_VALUE[dist];
 
-            if (dist >= 19 && !isPureRace) {
+            // Extra anchor value when behind in the race or facing a strong enemy board
+            if (dist >= 19 && dist <= 22) {
               homeAnchorsInOpp++;
               if (oppHomeMade >= 3) score += 12;
+              if (pipLead < -12) score += (dist === 20 || dist === 21) ? 14 : 8;
+              else if (pipLead > 20 && oppHomeMade <= 2) score -= 5;
+            } else if (dist >= 23) {
+              homeAnchorsInOpp++;
+              if (oppHomeMade >= 3) score += 5;
             }
 
-            if (pt.count > 3 && !isPureRace) {
-              if (dist <= 2) score -= (pt.count - 2) * 6.0;
-              else if (dist <= 6) score -= (pt.count - 3) * 3.8;
-              else if (dist === 13 || dist === 6) score -= (pt.count - 4) * 3.0;
-              else score -= (pt.count - 3) * 2.8;
-            } else if (pt.count === 3 && dist >= 4 && dist <= 13 && !isPureRace) {
+            // Reward builder spares aimed at open home/bar points (dist 3..7)
+            if (pt.count === 3 && dist >= 6 && dist <= 13) {
+              builderSpares++;
+              score += (dist === 8 || dist === 9 || dist === 13) ? 4.2 : 2.8;
+            } else if (pt.count === 4 && (dist === 6 || dist === 8 || dist === 13)) {
               score += 1.8;
             }
 
-            primeRun++;
-            if (primeRun > bestPrimeRun) {
-              bestPrimeRun = primeRun;
-              bestPrimeStartDist = dist - primeRun + 1;
+            // Penalize buried/overstacked checkers (making/burying deep 1-pt/2-pt early is weak!)
+            if (dist <= 2) {
+              if (pt.count >= 3) score -= (pt.count - 2) * 8.5;
+              if (ownHomeMade <= 3 && oppMaxBackDist >= 19) score -= 4.5;
+            } else if (dist <= 5 && pt.count >= 4) {
+              score -= (pt.count - 3) * 4.5;
+            } else if (dist === 6 && pt.count >= 5) {
+              score -= (pt.count - 4) * 3.8;
+            } else if (dist === 13 && pt.count >= 5) {
+              score -= (pt.count - 4) * 3.4;
+            } else if (dist >= 7 && dist <= 18 && dist !== 13 && pt.count >= 4) {
+              score -= (pt.count - 3) * 3.2;
+            }
+
+            // Only count blocking primes in the meaningful blocking zone (dist 1..14)
+            if (dist <= 14) {
+              primeRun++;
+              if (primeRun > bestPrimeRun) {
+                bestPrimeRun = primeRun;
+                bestPrimeStartDist = dist - primeRun + 1;
+              }
+            } else {
+              primeRun = 0;
             }
           } else {
             blotCount++;
             primeRun = 0;
 
-            if (!isPureRace) {
-              const hitDanger = getBlotHitDanger(sim, idx, color);
-              const pipLossCost = dist * 1.2 + 11;
-              const boardThreatMult = 1 + oppHomeMade * 0.30;
-              const dangerPenalty = hitDanger * pipLossCost * boardThreatMult * blotExposureMult;
-              score -= dangerPenalty;
+            const hitDanger = getBlotHitDanger(sim, idx, color);
+            // EXACT pip cost: getting hit on dist sends the checker to bar (25), losing (25 - dist) pips + dance cost!
+            const pipsLostIfHit = 25 - dist;
+            const totalHitCost = pipsLostIfHit * PIP_WEIGHT + 7.5 + oppDanceCost;
+            const raceRiskMult = pipLead > 12 ? 1.15 : 1.0;
+            score -= hitDanger * totalHitCost * raceRiskMult * blotExposureMult;
 
-              if (dist >= 4 && dist <= 7 && hitDanger > 0.12 && isOppToMove) {
-                score -= 4.2;
-              }
-            } else if (canBearOff(color, sim)) {
-              if (dist >= 4) score -= 1.8;
+            // Penalize burying a single checker on own 1-pt/2-pt when opponent isn't closed out
+            if (dist <= 2 && ownHomeMade <= 4) {
+              score -= 7.5;
+            }
+            // Extra caution for leaving direct shots right in front of own home or midpoint
+            if (isOppToMove && hitDanger > 0.14) {
+              if (dist <= 7) score -= 8.0;
+              else if (dist <= 12) score -= 3.5;
             }
           }
         } else {
@@ -2553,19 +2655,24 @@
         }
       }
 
-      // 3. Nonlinear home-board strength (crushing when opponent is on the bar or behind)
-      if (!isPureRace) {
-        const oppTrappedFactor = (sim.bar[opp] > 0 ? 2.1 : 0) + (oppMaxBackDist >= 19 ? 1.15 : 0);
-        const homeBonusTable = [0, 2, 10, 26, 54, 90, 150];
-        score += homeBonusTable[ownHomeMade] * (0.58 + oppTrappedFactor * 0.36);
+      // 2. Nonlinear home-board strength (crushing when opponent is on the bar or trapped)
+      const oppTrappedFactor = (sim.bar[opp] > 0 ? 2.2 : 0) + (oppMaxBackDist >= 19 ? 1.1 : 0);
+      const homeBonusTable = [0, 2, 10, 24, 52, 92, 155];
+      score += homeBonusTable[ownHomeMade] * (0.48 + oppTrappedFactor * 0.34);
 
-        if (deepCheckers >= 5 && ownHomeMade <= 3) {
-          score -= (deepCheckers - 4) * 7.0;
-        }
+      // Strong golden battery bonus (5-pt + 6-pt + 4-pt / 7-pt)
+      if (isPointMadeBy(sim, 5, color) && isPointMadeBy(sim, 6, color)) {
+        score += 10;
+        if (isPointMadeBy(sim, 4, color)) score += 11;
+        if (isPointMadeBy(sim, 7, color)) score += 12;
       }
 
-      // 4. Prime strength scaled by trapped opponent checkers
-      if (!isPureRace && bestPrimeRun >= 3) {
+      if (deepCheckers >= 5 && ownHomeMade <= 3) {
+        score -= (deepCheckers - 4) * 8.5;
+      }
+
+      // 3. Prime strength scaled by trapped opponent checkers and prime zone
+      if (bestPrimeRun >= 3) {
         let trappedOpp = sim.bar[opp];
         for (let d = 1; d <= 24; d++) {
           const idx = color === 'black' ? 25 - d : d;
@@ -2577,44 +2684,30 @@
             }
           }
         }
-        const primeBase = bestPrimeRun === 6 ? 155 : bestPrimeRun === 5 ? 88 : bestPrimeRun === 4 ? 46 : 20;
-        const trapMult = trappedOpp === 0 ? 0.32 : (1.0 + Math.min(trappedOpp, 3) * 0.45);
-        score += primeBase * trapMult;
+        const primeBase = bestPrimeRun >= 6 ? 160 : bestPrimeRun === 5 ? 88 : bestPrimeRun === 4 ? 44 : 18;
+        const zoneMult = (bestPrimeStartDist >= 3 && bestPrimeStartDist <= 7) ? 1.24 : (bestPrimeStartDist <= 9 ? 1.0 : 0.70);
+        const trapMult = trappedOpp === 0 ? 0.22 : (1.0 + Math.min(trappedOpp, 3) * 0.45);
+        score += primeBase * zoneMult * trapMult;
       }
 
-      // 5. Avoid stranding extra back checkers when opponent has a board
-      if (backCheckersInOppHome >= 3 && oppHomeMade >= 3 && !isPureRace) {
-        score -= (backCheckersInOppHome - 2) * (11 + oppHomeMade * 2.5);
+      // 4. Escape/anchor balance: reward moving back checkers safely out of opp home when oppHomeMade is weak
+      if (backCheckersInOppHome >= 3 && oppHomeMade >= 3) {
+        score -= (backCheckersInOppHome - 2) * (13 + oppHomeMade * 2.8);
       }
-      if (homeAnchorsInOpp === 0 && backCheckersInOppHome > 0 && oppHomeMade >= 3 && !isPureRace) {
-        score -= backCheckersInOppHome * 13;
+      if (homeAnchorsInOpp === 0 && backCheckersInOppHome > 0 && oppHomeMade >= 3) {
+        score -= backCheckersInOppHome * (15 + oppHomeMade * 2.5);
       }
-
-      // 6. Bear-off precision (minimize gaps and high odd leftovers)
-      if (isPureRace && canBearOff(color, sim)) {
-        let gaps = 0;
-        for (let dist = 1; dist < highestHomeOccupied; dist++) {
-          const idx = color === 'black' ? 25 - dist : dist;
-          if (!(sim.points[idx].color === color && sim.points[idx].count > 0)) {
-            gaps++;
-          }
-        }
-        bearoffWastage += gaps * 5.8;
-        if (homeCheckers > 0 && highestHomeOccupied >= 5) {
-          const p6 = sim.points[color === 'black' ? 19 : 6];
-          if (p6.color === color && p6.count % 2 === 1) bearoffWastage += 2.8;
-          const p5 = sim.points[color === 'black' ? 20 : 5];
-          if (p5.color === color && p5.count % 2 === 1) bearoffWastage += 1.6;
-        }
-        score -= bearoffWastage;
+      // Slight pressure penalty for keeping both back checkers trapped behind an opponent board
+      if (backCheckersInOppHome === 2 && oppHomeMade >= 2) {
+        score -= oppHomeMade * 2.5;
       }
 
-      // 7. Pip-count race lead
-      score -= pipCount * (isPureRace ? 2.55 : 0.96);
-
-      // 8. Flexibility bonus for structured low-blot positions
-      if (!isPureRace && totalMadePoints >= 4 && blotCount <= 2) {
-        score += 7;
+      // 5. Structured low-blot flexibility bonus
+      if (totalMadePoints >= 4 && blotCount <= 2) {
+        score += 7.5;
+      }
+      if (builderSpares >= 2 && ownHomeMade >= 2 && ownHomeMade <= 4) {
+        score += 6.5;
       }
 
       return score;
@@ -2624,27 +2717,32 @@
       const oppColor = aiColor === 'white' ? 'black' : 'white';
       if (sim.off[aiColor] === 15) return 100000;
       if (sim.off[oppColor] === 15) return -100000;
-      return evaluateSingleSide(sim, aiColor, sideToMove) - evaluateSingleSide(sim, oppColor, sideToMove);
+      const aiPip = getPipCount(sim, aiColor);
+      const oppPip = getPipCount(sim, oppColor);
+      return evaluateSingleSide(sim, aiColor, sideToMove, aiPip, oppPip)
+        - evaluateSingleSide(sim, oppColor, sideToMove, oppPip, aiPip);
     }
 
-    function generateAllTurnSequences(rootSim, color, maxNodes = 2800, maxStates = 650) {
+    function serializeBoardFast(s) {
+      let sig = `${s.bar.white}|${s.bar.black}|${s.off.white}|${s.off.black}|`;
+      const pts = s.points;
+      for (let i = 1; i <= 24; i++) {
+        const p = pts[i];
+        if (p.count > 0) sig += `${i}${p.color === 'black' ? 'b' : 'w'}${p.count},`;
+      }
+      return sig;
+    }
+
+    function generateAllTurnSequences(rootSim, color, maxNodes = 8500, maxStates = 1200) {
       const sequences = [];
       const seenLeaf = new Set();
       const seenPartial = new Set();
       let visitedNodes = 0;
 
-      const remainingSorted = [...rootSim.availableMoves].sort((a, b) => b - a);
-      const isDoubleRoll = remainingSorted.length > 2;
-
-      function serializeBoard(s) {
-        let sig = `${s.bar.white},${s.bar.black},${s.off.white},${s.off.black}|`;
-        const pts = s.points;
-        for (let i = 1; i <= 24; i++) {
-          const p = pts[i];
-          if (p.count > 0) sig += `${i}${p.color === 'black' ? 'b' : 'w'}${p.count},`;
-        }
-        return sig;
-      }
+      const isDoubleRoll = rootSim.availableMoves.length > 2;
+      const startPt = color === 'black' ? 24 : 1;
+      const endPt = color === 'black' ? 0 : 25;
+      const stepDir = color === 'black' ? -1 : 1;
 
       function dfs(curSim, steps) {
         if (visitedNodes >= maxNodes || sequences.length >= maxStates) return;
@@ -2652,7 +2750,7 @@
 
         const movesLeft = curSim.availableMoves;
         if (movesLeft.length === 0) {
-          const sig = `${steps.length}:${serializeBoard(curSim)}`;
+          const sig = `${steps.length}:${serializeBoardFast(curSim)}`;
           if (!seenLeaf.has(sig)) {
             seenLeaf.add(sig);
             sequences.push({ finalSim: curSim, steps: steps.slice() });
@@ -2660,8 +2758,15 @@
           return;
         }
 
-        const movesSig = isDoubleRoll ? String(movesLeft.length) : [...movesLeft].sort((a, b) => a - b).join('');
-        const partialKey = `${movesSig}:${serializeBoard(curSim)}`;
+        let movesSig;
+        if (isDoubleRoll) {
+          movesSig = String(movesLeft.length);
+        } else if (movesLeft.length === 2) {
+          movesSig = movesLeft[0] <= movesLeft[1] ? `${movesLeft[0]}${movesLeft[1]}` : `${movesLeft[1]}${movesLeft[0]}`;
+        } else {
+          movesSig = String(movesLeft[0]);
+        }
+        const partialKey = `${movesSig}:${serializeBoardFast(curSim)}`;
         if (seenPartial.has(partialKey)) return;
         seenPartial.add(partialKey);
 
@@ -2669,7 +2774,8 @@
         if (curSim.bar[color] > 0) {
           sources.push('bar');
         } else {
-          for (let i = 1; i <= 24; i++) {
+          // Visit OWN home board & bear-off checkers FIRST so doubles never prune high-value home plays
+          for (let i = startPt; i !== endPt; i += stepDir) {
             if (curSim.points[i].color === color && curSim.points[i].count > 0) {
               sources.push(i);
             }
@@ -2692,7 +2798,7 @@
         }
 
         if (!moved) {
-          const sig = `${steps.length}:${serializeBoard(curSim)}`;
+          const sig = `${steps.length}:${serializeBoardFast(curSim)}`;
           if (!seenLeaf.has(sig)) {
             seenLeaf.add(sig);
             sequences.push({ finalSim: curSim, steps: steps.slice() });
@@ -2727,14 +2833,16 @@
       const startTime = Date.now();
       const oppColor = AI_COLOR === 'white' ? 'black' : 'white';
       const sim = cloneSimState(state);
-      const candidates = generateAllTurnSequences(sim, AI_COLOR, 3600, 750);
+      const candidates = generateAllTurnSequences(sim, AI_COLOR, 9000, 1400);
       if (!candidates.length) return [];
       if (candidates.length === 1) return candidates[0].steps;
 
       // 1-ply ranking: after AI finishes its move, it is OPPONENT's turn to roll
       const scored = candidates.map((cand) => ({
         cand,
-        staticScore: evaluateBoardForAI(cand.finalSim, AI_COLOR, oppColor)
+        staticScore: evaluateBoardForAI(cand.finalSim, AI_COLOR, oppColor),
+        hitsOpp: cand.finalSim.bar[oppColor] - sim.bar[oppColor],
+        homeMade: countHomeMadePoints(cand.finalSim, AI_COLOR)
       }));
       scored.sort((a, b) => b.staticScore - a.staticScore);
 
@@ -2743,12 +2851,40 @@
         return scored[0].cand.steps;
       }
 
-      // 2-ply Expectiminimax over all 21 fair opponent dice rolls on top beam candidates
+      // Tactical union beam: top static moves + strongest hitting moves + strongest home-point building moves
       const { isPureRace } = getContactInfo(sim, AI_COLOR);
-      const beamSize = Math.min(scored.length, isPureRace ? 10 : 14);
-      const topCandidates = scored.slice(0, beamSize);
+      const maxBeam = isPureRace ? 14 : 20;
+      const pickedSet = new Set();
+      const topCandidates = [];
 
-      const timeBudgetMs = 460;
+      const baseTake = Math.min(scored.length, isPureRace ? 14 : 15);
+      for (let i = 0; i < baseTake; i++) {
+        pickedSet.add(i);
+        topCandidates.push(scored[i]);
+      }
+
+      if (!isPureRace && topCandidates.length < maxBeam) {
+        const hitSorted = scored
+          .map((item, idx) => ({ item, idx }))
+          .filter(x => !pickedSet.has(x.idx) && x.item.hitsOpp > 0)
+          .sort((a, b) => (b.item.hitsOpp - a.item.hitsOpp) || (b.item.staticScore - a.item.staticScore));
+        for (let i = 0; i < hitSorted.length && i < 3 && topCandidates.length < maxBeam; i++) {
+          pickedSet.add(hitSorted[i].idx);
+          topCandidates.push(hitSorted[i].item);
+        }
+
+        const homeSorted = scored
+          .map((item, idx) => ({ item, idx }))
+          .filter(x => !pickedSet.has(x.idx) && x.item.homeMade > countHomeMadePoints(sim, AI_COLOR))
+          .sort((a, b) => (b.item.homeMade - a.item.homeMade) || (b.item.staticScore - a.item.staticScore));
+        for (let i = 0; i < homeSorted.length && i < 2 && topCandidates.length < maxBeam; i++) {
+          pickedSet.add(homeSorted[i].idx);
+          topCandidates.push(homeSorted[i].item);
+        }
+      }
+
+      // 2-ply Expectiminimax over all 21 fair opponent dice rolls
+      const timeBudgetMs = 620;
       let bestEV = -Infinity;
       let bestPlan = topCandidates[0].cand.steps;
       let evaluatedAnyFull = false;
@@ -2769,18 +2905,18 @@
           const oppReplies = generateAllTurnSequences(
             oppSim,
             oppColor,
-            isDouble ? 360 : 620,
-            isDouble ? 65 : 115
+            isDouble ? 850 : 1050,
+            isDouble ? 130 : 190
           );
 
           let worstScoreForAI;
           if (oppReplies.length === 0) {
             // Opponent dances (loses full turn): evaluate with AI rolling again immediately + tempo bonus
-            worstScoreForAI = evaluateBoardForAI(cand.finalSim, AI_COLOR, AI_COLOR) + 34;
+            worstScoreForAI = evaluateBoardForAI(cand.finalSim, AI_COLOR, AI_COLOR) + 44;
           } else {
             worstScoreForAI = Infinity;
             for (let k = 0; k < oppReplies.length; k++) {
-              // After opponent replies, it is AI's turn to roll next!
+              // After opponent replies, it is AI's turn to roll next
               const s = evaluateBoardForAI(oppReplies[k].finalSim, AI_COLOR, AI_COLOR);
               if (s < worstScoreForAI) worstScoreForAI = s;
             }
