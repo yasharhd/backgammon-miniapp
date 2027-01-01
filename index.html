@@ -1292,25 +1292,92 @@
     let pendingStartTarget = null;
     let isStartingMatch = false;
     let heartbeatTimer = null;
-    let hasSentCloseForfeit = false;
     let matchSettled = false;
+    let currentPhase = 'menu'; // 'menu' | 'matchmaking' | 'playing' | 'round_modal'
+    let currentMatchmakingEndAt = null;
+    let currentRoundModalInfo = null;
+    let activeCoinsAfterLocalDeduct = null;
 
-    const PENDING_MATCH_KEY = `nardino_pending_match_${playerProfile.id}`;
+    const ACTIVE_MATCH_KEY = `nardino_active_match_${playerProfile.id}`;
+    const LEGACY_PENDING_MATCH_KEY = `nardino_pending_match_${playerProfile.id}`;
 
-    function savePendingMatchRecord(record) {
+    function saveActiveMatchSnapshot(snapshot) {
       try {
-        if (!record) localStorage.removeItem(PENDING_MATCH_KEY);
-        else localStorage.setItem(PENDING_MATCH_KEY, JSON.stringify(record));
+        localStorage.removeItem(LEGACY_PENDING_MATCH_KEY);
+        if (!snapshot) localStorage.removeItem(ACTIVE_MATCH_KEY);
+        else localStorage.setItem(ACTIVE_MATCH_KEY, JSON.stringify(snapshot));
       } catch (_) {}
     }
 
-    function loadPendingMatchRecord() {
+    function loadActiveMatchSnapshot() {
       try {
-        const raw = localStorage.getItem(PENDING_MATCH_KEY);
-        return raw ? JSON.parse(raw) : null;
+        const raw = localStorage.getItem(ACTIVE_MATCH_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !parsed.matchState || !parsed.matchState.targetWins) {
+          return null;
+        }
+        return parsed;
       } catch (_) {
         return null;
       }
+    }
+
+    function buildMatchSnapshot() {
+      if (!matchState.active && !pendingWebAppResult) return null;
+      const safePoints = Array.isArray(state.points) && state.points.length === 25
+        ? state.points.map(p => ({ color: p.color || null, count: Number(p.count) || 0 }))
+        : null;
+      return {
+        version: 1,
+        savedAt: Date.now(),
+        phase: currentPhase,
+        matchmakingEndAt: currentMatchmakingEndAt || null,
+        coinsDeductedLocally: !apiBase,
+        coinsAfterLocalDeduct: !apiBase ? playerProfile.coins : null,
+        matchState: {
+          targetWins: matchState.targetWins,
+          stakeCoins: matchState.stakeCoins,
+          rewardCoins: matchState.rewardCoins,
+          rewardToman: matchState.rewardToman,
+          matchId: matchState.matchId || null,
+          scores: {
+            white: Number(matchState.scores.white) || 0,
+            black: Number(matchState.scores.black) || 0
+          },
+          active: !!matchState.active,
+          gameType: matchState.gameType || 'normal',
+          opponentName: matchState.opponentName || 'حریف'
+        },
+        state: safePoints ? {
+          points: safePoints,
+          bar: {
+            white: Number(state.bar && state.bar.white) || 0,
+            black: Number(state.bar && state.bar.black) || 0
+          },
+          off: {
+            white: Number(state.off && state.off.white) || 0,
+            black: Number(state.off && state.off.black) || 0
+          },
+          turn: state.turn === AI_COLOR ? AI_COLOR : HUMAN_COLOR,
+          dice: Array.isArray(state.dice)
+            ? state.dice.map(d => ({ val: Number(d.val), used: !!d.used }))
+            : [],
+          availableMoves: Array.isArray(state.availableMoves)
+            ? state.availableMoves.map(Number)
+            : [],
+          gameOver: !!state.gameOver,
+          turnDeadlineAt: Number(state.turnDeadlineAt) || 0
+        } : null,
+        roundModal: currentRoundModalInfo || null,
+        pendingWebAppResult: pendingWebAppResult || null
+      };
+    }
+
+    function persistCurrentMatchState() {
+      if (matchSettled) return;
+      const snap = buildMatchSnapshot();
+      if (snap) saveActiveMatchSnapshot(snap);
     }
 
     function setClosingConfirmation(enabled) {
@@ -1319,6 +1386,20 @@
         if (enabled && tg.enableClosingConfirmation) tg.enableClosingConfirmation();
         else if (!enabled && tg.disableClosingConfirmation) tg.disableClosingConfirmation();
       } catch (_) {}
+    }
+
+    async function getApiJson(path) {
+      if (!apiBase) return null;
+      try {
+        const res = await fetch(`${apiBase}${path}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        const data = await res.json().catch(() => ({}));
+        return { ok: res.ok, data };
+      } catch (_) {
+        return { ok: false, data: {} };
+      }
     }
 
     async function postApiJson(path, body) {
@@ -1380,58 +1461,35 @@
       }
     }
 
-    function sendMatchHeartbeat() {
+    function sendMatchHeartbeat(useBeacon = false) {
       if (!apiBase || !matchState.active || matchSettled || !matchState.matchId) return;
-      postApiJson('/api/match-heartbeat', {
+      const snap = buildMatchSnapshot();
+      const body = {
         matchId: matchState.matchId,
         whiteScore: matchState.scores.white,
-        blackScore: matchState.scores.black
-      });
+        blackScore: matchState.scores.black,
+        stateJson: snap ? JSON.stringify(snap) : ''
+      };
+      if (useBeacon) {
+        sendApiBeacon('/api/match-heartbeat', body);
+      } else {
+        postApiJson('/api/match-heartbeat', body);
+      }
     }
 
     function startMatchHeartbeat() {
       stopMatchHeartbeat();
       if (!apiBase || !matchState.matchId) return;
-      sendMatchHeartbeat();
-      heartbeatTimer = setInterval(sendMatchHeartbeat, 10000);
+      sendMatchHeartbeat(false);
+      heartbeatTimer = setInterval(() => sendMatchHeartbeat(false), 8000);
     }
 
-    function buildCloseForfeitPayload() {
-      if (pendingWebAppResult && pendingWebAppResult.winner === AI_COLOR) {
-        return pendingWebAppResult;
-      }
-      return {
-        targetWins: matchState.targetWins,
-        winner: AI_COLOR,
-        whiteScore: matchState.scores.white,
-        blackScore: Math.max(matchState.scores.black, matchState.targetWins),
-        stakeCoins: matchState.stakeCoins,
-        matchId: matchState.matchId,
-        reason: 'بستن مینی‌اپ',
-        gameType: 'normal'
-      };
-    }
-
-    function handleUnexpectedClose() {
-      if (!matchState.active || matchSettled || hasSentCloseForfeit) return;
-
-      // اگر کاربر دقیقاً پس از برد روی مودال پایان بازی مینی‌اپ را ببندد، نباید باخت ثبت شود
-      if (pendingWebAppResult && pendingWebAppResult.winner === HUMAN_COLOR) {
-        if (apiBase) {
-          hasSentCloseForfeit = true;
-          sendApiBeacon('/api/game-result', pendingWebAppResult);
-          savePendingMatchRecord(null);
-        }
-        return;
-      }
-
-      const forfeitPayload = buildCloseForfeitPayload();
-      savePendingMatchRecord(forfeitPayload);
-
-      if (apiBase) {
-        hasSentCloseForfeit = true;
-        sendApiBeacon('/api/game-result', forfeitPayload);
-        savePendingMatchRecord(null);
+    function handleAppHiddenOrClosing() {
+      if (!matchState.active || matchSettled) return;
+      // به جای ثبت باخت هنگام بستن مینی‌اپ، وضعیت دقیق بازی و زمان پایان نوبت ذخیره می‌شود
+      persistCurrentMatchState();
+      if (apiBase && matchState.matchId) {
+        sendMatchHeartbeat(true);
       }
     }
 
@@ -1447,9 +1505,13 @@
     }
 
     function flushWebAppResultAndReturn() {
-      savePendingMatchRecord(null);
+      saveActiveMatchSnapshot(null);
       stopMatchHeartbeat();
       setClosingConfirmation(false);
+      activeCoinsAfterLocalDeduct = null;
+      currentRoundModalInfo = null;
+      currentMatchmakingEndAt = null;
+      currentPhase = 'menu';
       if (pendingWebAppResult && !apiBase && tg && tg.sendData) {
         const payload = pendingWebAppResult;
         pendingWebAppResult = null;
@@ -1611,8 +1673,9 @@
 
     function promptStartMatch(targetWins) {
       haptic('impact');
-      if (!apiBase && loadPendingMatchRecord()) {
-        checkAndRecoverAbandonedMatch();
+      const existingSnap = loadActiveMatchSnapshot();
+      if (existingSnap && existingSnap.matchState && existingSnap.matchState.active) {
+        restoreMatchFromSnapshot(existingSnap);
         return;
       }
       const stakeCoins = MATCH_STAKES[targetWins] || 25;
@@ -1677,8 +1740,29 @@
         if (typeof res.data.coins === 'number') {
           playerProfile.coins = res.data.coins;
         }
+        if (res.data.alreadyActive) {
+          isStartingMatch = false;
+          closeConfirmModal();
+          updateUserHUD();
+          let serverSnap = null;
+          if (res.data.stateJson) {
+            try { serverSnap = JSON.parse(res.data.stateJson); } catch (_) {}
+          }
+          if (serverSnap && serverSnap.matchState) {
+            serverSnap.matchState.matchId = matchId;
+            restoreMatchFromSnapshot(serverSnap);
+          } else {
+            startMatchmaking(
+              res.data.targetWins || targetWins,
+              res.data.stakeCoins || stakeCoins,
+              matchId
+            );
+          }
+          return;
+        }
       } else {
         playerProfile.coins = Math.max(0, playerProfile.coins - stakeCoins);
+        activeCoinsAfterLocalDeduct = playerProfile.coins;
       }
 
       isStartingMatch = false;
@@ -1689,42 +1773,15 @@
       startMatchmaking(targetWins, stakeCoins, matchId);
     }
 
-    function startMatchmaking(targetWins, stakeCoins, matchId = null) {
+    function showMatchmakingUI(targetWins, stakeCoins, opponentName, endAtMs) {
       clearAITimers();
       clearMatchmakingTimers();
       stopTurnTimer();
 
-      hasSentCloseForfeit = false;
-      matchSettled = false;
-      pendingWebAppResult = null;
-      const opponentName = pickRandomIranianOpponent();
+      currentPhase = 'matchmaking';
+      currentMatchmakingEndAt = endAtMs;
+      currentRoundModalInfo = null;
 
-      matchState = {
-        targetWins,
-        stakeCoins,
-        rewardCoins: calcRewardCoins(stakeCoins),
-        rewardToman: calcRewardToman(stakeCoins),
-        matchId,
-        scores: { white: 0, black: 0 },
-        active: true,
-        gameType: 'normal',
-        opponentName
-      };
-
-      savePendingMatchRecord({
-        targetWins,
-        winner: AI_COLOR,
-        whiteScore: 0,
-        blackScore: targetWins,
-        stakeCoins,
-        matchId,
-        reason: 'بستن مینی‌اپ',
-        gameType: 'normal'
-      });
-      setClosingConfirmation(true);
-      startMatchHeartbeat();
-
-      // نمایش صفحه در انتظار حریف (۷ تا ۸ ثانیه، بدون تایمر)
       const overlay = document.getElementById('matchmaking-overlay');
       const ring = document.getElementById('mm-spinner-ring');
       const core = document.getElementById('mm-spinner-core');
@@ -1748,7 +1805,15 @@
       document.getElementById('top-right-hud').style.display = 'none';
       if (overlay) overlay.classList.add('visible');
 
-      const waitMs = 7000 + Math.floor(Math.random() * 1000);
+      const remainingWaitMs = Math.max(0, endAtMs - Date.now());
+      if (remainingWaitMs === 0) {
+        hideMatchmakingOverlay();
+        const elapsedSinceFound = Math.max(0, Date.now() - (endAtMs + 850));
+        const deadlineAt = Date.now() + TURN_DURATION_SECONDS * 1000 - elapsedSinceFound;
+        startMatchBoard(deadlineAt);
+        return;
+      }
+
       matchmakingTimer = setTimeout(() => {
         if (!matchState.active) return;
         haptic('success');
@@ -1765,18 +1830,50 @@
           hideMatchmakingOverlay();
           startMatchBoard();
         }, 850);
-      }, waitMs);
+      }, remainingWaitMs);
     }
 
-    function startMatchBoard() {
+    function startMatchmaking(targetWins, stakeCoins, matchId = null) {
+      clearAITimers();
+      clearMatchmakingTimers();
+      stopTurnTimer();
+
+      matchSettled = false;
+      pendingWebAppResult = null;
+      const opponentName = pickRandomIranianOpponent();
+      const waitMs = 7000 + Math.floor(Math.random() * 1000);
+      const endAtMs = Date.now() + waitMs;
+
+      matchState = {
+        targetWins,
+        stakeCoins,
+        rewardCoins: calcRewardCoins(stakeCoins),
+        rewardToman: calcRewardToman(stakeCoins),
+        matchId,
+        scores: { white: 0, black: 0 },
+        active: true,
+        gameType: 'normal',
+        opponentName
+      };
+
+      setClosingConfirmation(false);
+      showMatchmakingUI(targetWins, stakeCoins, opponentName, endAtMs);
+      persistCurrentMatchState();
+      startMatchHeartbeat();
+    }
+
+    function startMatchBoard(customDeadlineAt = null) {
       haptic('impact');
+      currentPhase = 'playing';
+      currentMatchmakingEndAt = null;
+      currentRoundModalInfo = null;
       updateMatchPill();
       const oppTag = document.getElementById('opponent-header-tag');
       if (oppTag) {
         oppTag.textContent = `حریف: ${matchState.opponentName}`;
         oppTag.style.display = 'block';
       }
-      initGame();
+      initGame(customDeadlineAt);
     }
 
     function returnToMenu() {
@@ -1787,6 +1884,9 @@
       setClosingConfirmation(false);
       matchState.active = false;
       matchSettled = true;
+      currentPhase = 'menu';
+      currentMatchmakingEndAt = null;
+      currentRoundModalInfo = null;
       const oppTag = document.getElementById('opponent-header-tag');
       if (oppTag) oppTag.style.display = 'none';
       document.getElementById('round-modal').classList.remove('visible');
@@ -1794,6 +1894,76 @@
       document.getElementById('top-right-hud').style.display = 'flex';
       document.getElementById('start-screen').classList.remove('hidden');
       updateUserHUD();
+    }
+
+    function renderRoundModalContent(winnerColor, reasonText = '', isMatchOver = false) {
+      const winnerName = winnerColor === HUMAN_COLOR ? 'شما (سفید)' : `${matchState.opponentName} (سیاه)`;
+      const modal = document.getElementById('round-modal');
+      const modalTitle = document.getElementById('round-modal-title');
+      const modalBtn = document.getElementById('round-modal-btn');
+      const stakeBox = document.getElementById('modal-stake-result');
+
+      document.getElementById('modal-score-white').textContent = toPersianDigits(matchState.scores.white);
+      document.getElementById('modal-score-black').textContent = toPersianDigits(matchState.scores.black);
+      document.getElementById('modal-target-label').textContent = `تا ${toPersianDigits(matchState.targetWins)}`;
+      const oppLabelEl = document.getElementById('modal-label-black');
+      if (oppLabelEl) oppLabelEl.textContent = `${matchState.opponentName} (سیاه)`;
+
+      if (isMatchOver) {
+        stakeBox.style.display = 'flex';
+        if (winnerColor === HUMAN_COLOR) {
+          modalTitle.textContent = '🏆 تبریک! شما برنده کامل مسابقه شدید!';
+          stakeBox.innerHTML = `
+            <div class="stake-summary-row">
+              <span>سکه ورودی</span>
+              <strong>${toPersianDigits(matchState.stakeCoins)} سکه</strong>
+            </div>
+            <div class="stake-summary-row reward">
+              <span>جایزه برد (×۱.۹)</span>
+              <strong>+${formatCoinValue(matchState.rewardCoins)} سکه</strong>
+            </div>
+            <div class="stake-summary-row reward">
+              <span>واریز به کیف پول</span>
+              <strong>+${formatToman(matchState.rewardToman)}</strong>
+            </div>
+          `;
+        } else {
+          modalTitle.textContent = reasonText
+            ? `${reasonText} • ${matchState.opponentName} برنده مسابقه شد!`
+            : `🏆 ${matchState.opponentName} برنده کامل مسابقه شد!`;
+          stakeBox.innerHTML = `
+            <div class="stake-summary-row loss">
+              <span>سکه سوخت‌شده</span>
+              <strong>-${toPersianDigits(matchState.stakeCoins)} سکه</strong>
+            </div>
+            <div class="stake-summary-row">
+              <span>موجودی باقی‌مانده سکه</span>
+              <strong>${toPersianDigits(playerProfile.coins)} سکه</strong>
+            </div>
+          `;
+        }
+
+        modalBtn.textContent = 'ثبت نتیجه و بازگشت به منو';
+        modalBtn.onclick = () => {
+          haptic('light');
+          flushWebAppResultAndReturn();
+        };
+      } else {
+        stakeBox.style.display = 'none';
+        modalTitle.textContent = reasonText
+          ? `${reasonText} • دست به نفع ${winnerName} تمام شد`
+          : `✨ ${winnerName} این دست را برد!`;
+        modalBtn.textContent = 'شروع دست بعدی';
+        modalBtn.onclick = () => {
+          haptic('impact');
+          modal.classList.remove('visible');
+          currentPhase = 'playing';
+          currentRoundModalInfo = null;
+          initGame();
+          sendMatchHeartbeat(false);
+        };
+      }
+      return modal;
     }
 
     function handleRoundWin(winnerColor, reasonText = '') {
@@ -1818,16 +1988,9 @@
       renderDice(false);
       render();
 
-      const modal = document.getElementById('round-modal');
-      const modalTitle = document.getElementById('round-modal-title');
-      const modalBtn = document.getElementById('round-modal-btn');
-      const stakeBox = document.getElementById('modal-stake-result');
-
-      document.getElementById('modal-score-white').textContent = toPersianDigits(matchState.scores.white);
-      document.getElementById('modal-score-black').textContent = toPersianDigits(matchState.scores.black);
-      document.getElementById('modal-target-label').textContent = `تا ${toPersianDigits(matchState.targetWins)}`;
-      const oppLabelEl = document.getElementById('modal-label-black');
-      if (oppLabelEl) oppLabelEl.textContent = `${matchState.opponentName} (سیاه)`;
+      currentPhase = 'round_modal';
+      currentRoundModalInfo = { winnerColor, reasonText: reasonText || '', isMatchOver };
+      const modal = renderRoundModalContent(winnerColor, reasonText, isMatchOver);
 
       if (isMatchOver) {
         const resultPayload = {
@@ -1841,14 +2004,14 @@
           gameType: 'normal'
         };
         pendingWebAppResult = resultPayload;
-        savePendingMatchRecord(resultPayload);
+        persistCurrentMatchState();
 
         if (apiBase) {
           stopMatchHeartbeat();
           postApiJson('/api/game-result', resultPayload).then((res) => {
             if (res && res.ok && res.data) {
               matchSettled = true;
-              savePendingMatchRecord(null);
+              saveActiveMatchSnapshot(null);
               setClosingConfirmation(false);
               if (typeof res.data.coins === 'number') playerProfile.coins = res.data.coins;
               if (typeof res.data.walletBalance === 'number') playerProfile.walletBalance = res.data.walletBalance;
@@ -1862,66 +2025,9 @@
           }
           notifyParentProfile('match_finished');
         }
-
-        stakeBox.style.display = 'flex';
-        if (winnerColor === HUMAN_COLOR) {
-          modalTitle.textContent = '🏆 تبریک! شما برنده کامل مسابقه شدید!';
-          stakeBox.innerHTML = `
-            <div class="stake-summary-row">
-              <span>سکه ورودی</span>
-              <strong>${toPersianDigits(matchState.stakeCoins)} سکه</strong>
-            </div>
-            <div class="stake-summary-row reward">
-              <span>جایزه برد (×۱.۹)</span>
-              <strong>+${formatCoinValue(matchState.rewardCoins)} سکه</strong>
-            </div>
-            <div class="stake-summary-row reward">
-              <span>واریز به کیف پول</span>
-              <strong>+${formatToman(matchState.rewardToman)}</strong>
-            </div>
-          `;
-        } else {
-          modalTitle.textContent = `🏆 ${matchState.opponentName} برنده کامل مسابقه شد!`;
-          stakeBox.innerHTML = `
-            <div class="stake-summary-row loss">
-              <span>سکه سوخت‌شده</span>
-              <strong>-${toPersianDigits(matchState.stakeCoins)} سکه</strong>
-            </div>
-            <div class="stake-summary-row">
-              <span>موجودی باقی‌مانده سکه</span>
-              <strong>${toPersianDigits(playerProfile.coins)} سکه</strong>
-            </div>
-          `;
-        }
-
-        modalBtn.textContent = 'ثبت نتیجه و بازگشت به منو';
-        modalBtn.onclick = () => {
-          haptic('light');
-          flushWebAppResultAndReturn();
-        };
       } else {
-        stakeBox.style.display = 'none';
-        savePendingMatchRecord({
-          targetWins: matchState.targetWins,
-          winner: AI_COLOR,
-          whiteScore: matchState.scores.white,
-          blackScore: Math.max(matchState.scores.black, matchState.targetWins),
-          stakeCoins: matchState.stakeCoins,
-          matchId: matchState.matchId,
-          reason: 'بستن مینی‌اپ',
-          gameType: 'normal'
-        });
-        sendMatchHeartbeat();
-        modalTitle.textContent = reasonText
-          ? `${reasonText} • دست به نفع ${winnerName} تمام شد`
-          : `✨ ${winnerName} این دست را برد!`;
-        modalBtn.textContent = 'شروع دست بعدی';
-        modalBtn.onclick = () => {
-          haptic('impact');
-          modal.classList.remove('visible');
-          sendMatchHeartbeat();
-          initGame();
-        };
+        persistCurrentMatchState();
+        sendMatchHeartbeat(false);
       }
 
       setTimeout(() => {
@@ -1965,26 +2071,32 @@
       }
     }
 
-    function resetTurnTimer() {
+    function startTurnTimerFromDeadline(deadlineAt) {
       stopTurnTimer();
-      timeLeft = TURN_DURATION_SECONDS;
-      updateTimerUI();
+      state.turnDeadlineAt = Number(deadlineAt) || (Date.now() + TURN_DURATION_SECONDS * 1000);
 
-      if (state.gameOver || !matchState.active) return;
-
-      timerInterval = setInterval(() => {
+      const syncRemaining = () => {
         if (state.gameOver || !matchState.active) {
           stopTurnTimer();
           return;
         }
-        timeLeft--;
+        timeLeft = Math.max(0, Math.ceil((state.turnDeadlineAt - Date.now()) / 1000));
         updateTimerUI();
 
         if (timeLeft <= 0) {
           stopTurnTimer();
           handleTurnTimeout();
         }
-      }, 1000);
+      };
+
+      syncRemaining();
+      if (state.gameOver || !matchState.active || timeLeft <= 0) return;
+
+      timerInterval = setInterval(syncRemaining, 500);
+    }
+
+    function resetTurnTimer() {
+      startTurnTimerFromDeadline(Date.now() + TURN_DURATION_SECONDS * 1000);
     }
 
     function handleTurnTimeout() {
@@ -1994,7 +2106,7 @@
       handleRoundWin(winnerColor, `⏱ پایان زمان ${loser}`);
     }
 
-    function initGame() {
+    function initGame(customDeadlineAt = null) {
       clearAITimers();
       const points = Array.from({ length: 25 }, () => ({ color: null, count: 0 }));
       points[24] = { color: 'white', count: 2 };
@@ -2015,17 +2127,20 @@
         dice: [],
         availableMoves: [],
         selectedFrom: null,
-        gameOver: false
+        gameOver: false,
+        turnDeadlineAt: Number(customDeadlineAt) || (Date.now() + TURN_DURATION_SECONDS * 1000)
       };
 
       const headerEl = document.getElementById('brand-header');
       headerEl.className = 'brand-title';
       headerEl.textContent = 'نردینو';
 
+      currentPhase = 'playing';
       syncViewportHeight();
       buildBoardDOM();
       renderDice(false);
-      resetTurnTimer();
+      startTurnTimerFromDeadline(state.turnDeadlineAt);
+      persistCurrentMatchState();
       requestAnimationFrame(render);
       setTimeout(() => {
         syncViewportHeight();
@@ -2100,6 +2215,7 @@
       state.selectedFrom = null;
       renderDice(true);
       checkAutoSkipOrSelect();
+      persistCurrentMatchState();
       render();
     }
 
@@ -2282,6 +2398,7 @@
       if (color === HUMAN_COLOR) {
         checkAutoSkipOrSelect();
       }
+      persistCurrentMatchState();
       render();
     }
 
@@ -2292,6 +2409,8 @@
       state.availableMoves = [];
       state.selectedFrom = null;
       resetTurnTimer();
+      persistCurrentMatchState();
+      sendMatchHeartbeat(false);
       renderDice(false);
       render();
 
@@ -2936,53 +3055,60 @@
       return bestPlan;
     }
 
+    function playAIRolledSteps() {
+      if (state.gameOver || !matchState.active || state.turn !== AI_COLOR) return;
+      isAIThinking = true;
+
+      if (!hasAnyLegalMove(state, AI_COLOR)) {
+        aiActionTimer = setTimeout(() => {
+          if (!state.gameOver && state.turn === AI_COLOR) {
+            state.availableMoves = [];
+            endTurn();
+          }
+        }, 950);
+        return;
+      }
+
+      const bestSteps = pickBestAIMoves();
+      let stepIndex = 0;
+
+      function performNextAIStep() {
+        if (state.gameOver || !matchState.active || state.turn !== AI_COLOR) return;
+
+        if (stepIndex >= bestSteps.length) {
+          isAIThinking = false;
+          endTurn();
+          return;
+        }
+
+        const step = bestSteps[stepIndex];
+        state.selectedFrom = step.from;
+        render();
+
+        aiActionTimer = setTimeout(() => {
+          if (state.gameOver || !matchState.active || state.turn !== AI_COLOR) return;
+          executeMove(step.from, step.to, step.die);
+          stepIndex++;
+
+          if (!state.gameOver) {
+            aiActionTimer = setTimeout(performNextAIStep, 360);
+          }
+        }, 260);
+      }
+
+      aiActionTimer = setTimeout(performNextAIStep, 520);
+    }
+
     function runAITurn() {
       if (state.gameOver || !matchState.active || state.turn !== AI_COLOR) return;
       isAIThinking = true;
 
       aiActionTimer = setTimeout(() => {
         if (state.gameOver || !matchState.active || state.turn !== AI_COLOR) return;
-
-        rollDice();
-
-        if (!hasAnyLegalMove(state, AI_COLOR)) {
-          aiActionTimer = setTimeout(() => {
-            if (!state.gameOver && state.turn === AI_COLOR) {
-              state.availableMoves = [];
-              endTurn();
-            }
-          }, 950);
-          return;
+        if (state.availableMoves.length === 0) {
+          rollDice();
         }
-
-        const bestSteps = pickBestAIMoves();
-        let stepIndex = 0;
-
-        function performNextAIStep() {
-          if (state.gameOver || !matchState.active || state.turn !== AI_COLOR) return;
-
-          if (stepIndex >= bestSteps.length) {
-            isAIThinking = false;
-            endTurn();
-            return;
-          }
-
-          const step = bestSteps[stepIndex];
-          state.selectedFrom = step.from;
-          render();
-
-          aiActionTimer = setTimeout(() => {
-            if (state.gameOver || !matchState.active || state.turn !== AI_COLOR) return;
-            executeMove(step.from, step.to, step.die);
-            stepIndex++;
-
-            if (!state.gameOver) {
-              aiActionTimer = setTimeout(performNextAIStep, 360);
-            }
-          }, 260);
-        }
-
-        aiActionTimer = setTimeout(performNextAIStep, 520);
+        playAIRolledSteps();
       }, 480);
     }
 
@@ -3111,6 +3237,9 @@
       const confirmMsg = `آیا می‌خواهید از بازی خارج شوید؟ در صورت خروج، ${toPersianDigits(matchState.stakeCoins)} سکه ورودی شما سوخت می‌شود.`;
 
       const doForfeit = () => {
+        clearAITimers();
+        hideMatchmakingOverlay();
+        stopTurnTimer();
         if (!state.gameOver && matchState.active) {
           const resultPayload = {
             targetWins: matchState.targetWins,
@@ -3126,7 +3255,7 @@
           matchSettled = true;
           stopMatchHeartbeat();
           setClosingConfirmation(false);
-          savePendingMatchRecord(null);
+          saveActiveMatchSnapshot(null);
           if (apiBase) {
             postApiJson('/api/game-result', resultPayload).then(() => {
               notifyParentProfile('match_finished');
@@ -3149,73 +3278,218 @@
       }
     }
 
-    function checkAndRecoverAbandonedMatch() {
-      const saved = loadPendingMatchRecord();
-      if (!saved || !saved.targetWins) return;
+    function restoreMatchFromSnapshot(snap) {
+      if (!snap || !snap.matchState || !snap.matchState.targetWins) return false;
 
-      if (apiBase) {
-        // در حالت API سرور خودش بازی را تسویه می‌کند؛ فقط یک بار برای اطمینان نتیجه را ارسال می‌کنیم
-        if (saved.matchId) {
-          postApiJson('/api/game-result', {
-            ...saved,
-            winner: saved.winner || AI_COLOR,
-            reason: saved.reason || 'بستن مینی‌اپ'
-          }).then(() => {
-            savePendingMatchRecord(null);
-          });
-        } else {
-          savePendingMatchRecord(null);
+      clearAITimers();
+      clearMatchmakingTimers();
+      stopTurnTimer();
+      matchSettled = false;
+
+      const ms = snap.matchState;
+      matchState = {
+        targetWins: Number(ms.targetWins) || 1,
+        stakeCoins: Number(ms.stakeCoins) || MATCH_STAKES[Number(ms.targetWins) || 1] || 25,
+        rewardCoins: Number(ms.rewardCoins) || calcRewardCoins(Number(ms.stakeCoins) || 25),
+        rewardToman: Number(ms.rewardToman) || calcRewardToman(Number(ms.stakeCoins) || 25),
+        matchId: ms.matchId || null,
+        scores: {
+          white: Number(ms.scores && ms.scores.white) || 0,
+          black: Number(ms.scores && ms.scores.black) || 0
+        },
+        active: true,
+        gameType: ms.gameType || 'normal',
+        opponentName: ms.opponentName || 'حریف'
+      };
+
+      // در حالت بدون API، موجودی نمایشی پس از کسر سکه همان بازی حفظ می‌شود تا نه ریست شود و نه دوباره کم شود
+      if (!apiBase && snap.coinsDeductedLocally && typeof snap.coinsAfterLocalDeduct === 'number') {
+        playerProfile.coins = Math.max(0, snap.coinsAfterLocalDeduct);
+        activeCoinsAfterLocalDeduct = playerProfile.coins;
+        updateUserHUD();
+      }
+
+      pendingWebAppResult = snap.pendingWebAppResult || null;
+      currentPhase = snap.phase || 'playing';
+      currentMatchmakingEndAt = Number(snap.matchmakingEndAt) || null;
+      currentRoundModalInfo = snap.roundModal || null;
+
+      document.getElementById('confirm-modal').classList.remove('visible');
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('top-right-hud').style.display = 'none';
+      updateMatchPill();
+
+      const oppTag = document.getElementById('opponent-header-tag');
+      if (oppTag) {
+        oppTag.textContent = `حریف: ${matchState.opponentName}`;
+        oppTag.style.display = currentPhase === 'matchmaking' ? 'none' : 'block';
+      }
+
+      // 1) بازگشت به صفحه در انتظار حریف (اگر هنوز تمام نشده)
+      if (currentPhase === 'matchmaking' && currentMatchmakingEndAt) {
+        showMatchmakingUI(
+          matchState.targetWins,
+          matchState.stakeCoins,
+          matchState.opponentName,
+          currentMatchmakingEndAt
+        );
+        startMatchHeartbeat();
+        return true;
+      }
+
+      // 2) بازیابی تخته بازی
+      if (snap.state && Array.isArray(snap.state.points) && snap.state.points.length === 25) {
+        state = {
+          points: snap.state.points.map(p => ({ color: p.color || null, count: Number(p.count) || 0 })),
+          bar: {
+            white: Number(snap.state.bar && snap.state.bar.white) || 0,
+            black: Number(snap.state.bar && snap.state.bar.black) || 0
+          },
+          off: {
+            white: Number(snap.state.off && snap.state.off.white) || 0,
+            black: Number(snap.state.off && snap.state.off.black) || 0
+          },
+          turn: snap.state.turn === AI_COLOR ? AI_COLOR : HUMAN_COLOR,
+          dice: Array.isArray(snap.state.dice)
+            ? snap.state.dice.map(d => ({ val: Number(d.val), used: !!d.used }))
+            : [],
+          availableMoves: Array.isArray(snap.state.availableMoves)
+            ? snap.state.availableMoves.map(Number)
+            : [],
+          selectedFrom: null,
+          gameOver: !!snap.state.gameOver,
+          turnDeadlineAt: Number(snap.state.turnDeadlineAt) || (Date.now() + TURN_DURATION_SECONDS * 1000)
+        };
+      } else {
+        initGame();
+        startMatchHeartbeat();
+        return true;
+      }
+
+      hideMatchmakingOverlay();
+      const headerEl = document.getElementById('brand-header');
+      headerEl.className = 'brand-title';
+      headerEl.textContent = 'نردینو';
+      syncViewportHeight();
+      buildBoardDOM();
+      renderDice(false);
+      requestAnimationFrame(render);
+      setTimeout(() => {
+        syncViewportHeight();
+        render();
+      }, 200);
+
+      // 3) اگر بین دو دست یا روی مودال پایان مسابقه بسته شده باشد
+      if (currentPhase === 'round_modal' && currentRoundModalInfo) {
+        const winnerName = currentRoundModalInfo.winnerColor === HUMAN_COLOR
+          ? 'شما (سفید)'
+          : `${matchState.opponentName} (سیاه)`;
+        headerEl.className = 'winner-banner';
+        headerEl.textContent = currentRoundModalInfo.isMatchOver
+          ? `🏆 برنده: ${winnerName}`
+          : `🎉 برد دست: ${winnerName}`;
+        timeLeft = 0;
+        updateTimerUI();
+        const modal = renderRoundModalContent(
+          currentRoundModalInfo.winnerColor,
+          currentRoundModalInfo.reasonText || '',
+          !!currentRoundModalInfo.isMatchOver
+        );
+        modal.classList.add('visible');
+        if (!currentRoundModalInfo.isMatchOver) {
+          startMatchHeartbeat();
+        }
+        return true;
+      }
+
+      // 4) ادامه دقیق تایمر نوبت بر اساس زمان واقعی (elapsed time کسر می‌شود)
+      if (!state.gameOver) {
+        const remainingSec = Math.max(0, Math.ceil((state.turnDeadlineAt - Date.now()) / 1000));
+        if (state.turn === AI_COLOR && remainingSec <= 0) {
+          // اگر نوبت حریف بوده، تایمر کاربر ناعادلانه تمام نشود و حریف بلافاصله ادامه دهد
+          state.turnDeadlineAt = Date.now() + TURN_DURATION_SECONDS * 1000;
+        }
+        startTurnTimerFromDeadline(state.turnDeadlineAt);
+
+        if (!state.gameOver && state.turn === AI_COLOR) {
+          if (state.availableMoves.length > 0) {
+            playAIRolledSteps();
+          } else {
+            runAITurn();
+          }
+        } else if (!state.gameOver && state.turn === HUMAN_COLOR && state.availableMoves.length > 0) {
+          checkAutoSkipOrSelect();
+          render();
+        }
+      }
+
+      startMatchHeartbeat();
+      return true;
+    }
+
+    async function checkAndResumeActiveMatch() {
+      const localSnap = loadActiveMatchSnapshot();
+      let restoredLocally = false;
+
+      if (localSnap) {
+        restoredLocally = restoreMatchFromSnapshot(localSnap);
+      }
+
+      if (!apiBase) return;
+
+      const res = await getApiJson(`/api/active-match/${encodeURIComponent(playerProfile.id)}`);
+      if (!res || !res.ok || !res.data || !res.data.ok) return;
+
+      if (typeof res.data.coins === 'number') playerProfile.coins = res.data.coins;
+      if (typeof res.data.walletBalance === 'number') playerProfile.walletBalance = res.data.walletBalance;
+      updateUserHUD();
+
+      const activeMatch = res.data.activeMatch;
+      if (!activeMatch) {
+        // اگر سرور می‌گوید این مسابقه دیگر فعال نیست (تسویه شده)، کش محلی را پاک کن
+        if (restoredLocally && matchState.matchId && !(pendingWebAppResult && pendingWebAppResult.matchId === matchState.matchId)) {
+          saveActiveMatchSnapshot(null);
+          returnToMenu();
         }
         return;
       }
 
-      // در حالت sendData (بدون BACKEND_API_URL)، سکه فوراً از نمایش کسر شده و کاربر باید باخت قبلی را ثبت کند
-      const lostStake = Number(saved.stakeCoins || MATCH_STAKES[saved.targetWins] || 25);
-      playerProfile.coins = Math.max(0, playerProfile.coins - lostStake);
-      updateUserHUD();
+      let serverSnap = null;
+      if (activeMatch.stateJson) {
+        try { serverSnap = JSON.parse(activeMatch.stateJson); } catch (_) {}
+      }
 
-      pendingWebAppResult = {
-        ...saved,
-        stakeCoins: lostStake,
-        winner: AI_COLOR,
-        blackScore: Math.max(Number(saved.blackScore || 0), Number(saved.targetWins || 1)),
-        reason: saved.reason || 'بستن مینی‌اپ'
-      };
-      const modal = document.getElementById('round-modal');
-      const modalTitle = document.getElementById('round-modal-title');
-      const modalBtn = document.getElementById('round-modal-btn');
-      const stakeBox = document.getElementById('modal-stake-result');
+      const localSavedAt = (localSnap && Number(localSnap.savedAt)) || 0;
+      const serverSavedAt = (serverSnap && Number(serverSnap.savedAt)) || 0;
 
-      document.getElementById('modal-score-white').textContent = toPersianDigits(pendingWebAppResult.whiteScore || 0);
-      document.getElementById('modal-score-black').textContent = toPersianDigits(pendingWebAppResult.blackScore || 1);
-      document.getElementById('modal-target-label').textContent = `تا ${toPersianDigits(pendingWebAppResult.targetWins)}`;
-      modalTitle.textContent = '⚠️ مسابقه قبلی نیمه‌تمام بسته شد';
-      stakeBox.style.display = 'flex';
-      stakeBox.innerHTML = `
-        <div class="stake-summary-row loss">
-          <span>وضعیت</span>
-          <strong>باخت (بستن مینی‌اپ)</strong>
-        </div>
-        <div class="stake-summary-row loss">
-          <span>سکه سوخت‌شده</span>
-          <strong>-${toPersianDigits(lostStake)} سکه</strong>
-        </div>
-      `;
-      modalBtn.textContent = 'ثبت باخت در ربات و ادامه';
-      modalBtn.onclick = () => {
-        haptic('impact');
-        flushWebAppResultAndReturn();
-      };
-      modal.classList.add('visible');
+      if (!restoredLocally || matchState.matchId !== activeMatch.matchId || serverSavedAt > localSavedAt) {
+        if (serverSnap && serverSnap.matchState) {
+          serverSnap.matchState.matchId = activeMatch.matchId;
+          restoreMatchFromSnapshot(serverSnap);
+        } else if (!restoredLocally) {
+          startMatchmaking(activeMatch.targetWins, activeMatch.stakeCoins, activeMatch.matchId);
+        }
+      }
     }
 
-    // رویدادهای بسته‌شدن واقعی مینی‌اپ (دکمه بستن تلگرام، کشیدن به پایین یا بستن تب)
-    // در صورت سوئیچ موقت بین اپ‌ها، جریمه فوری رخ نمی‌دهد و اگر کاربر برنگردد سرور پس از ۹۰ ثانیه باخت را ثبت می‌کند
-    window.addEventListener('pagehide', handleUnexpectedClose);
-    window.addEventListener('beforeunload', handleUnexpectedClose);
+    // ذخیره لحظه‌ای وضعیت بازی و زمان تایمر هنگام بستن یا رفتن به پس‌زمینه (بدون ثبت باخت یا کسر مجدد سکه)
+    window.addEventListener('pagehide', handleAppHiddenOrClosing);
+    window.addEventListener('beforeunload', handleAppHiddenOrClosing);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && matchState.active && !matchSettled) {
-        sendMatchHeartbeat();
+      if (document.visibilityState === 'hidden') {
+        handleAppHiddenOrClosing();
+      } else if (document.visibilityState === 'visible' && matchState.active && !matchSettled) {
+        if (currentPhase === 'playing' && !state.gameOver && state.turnDeadlineAt) {
+          startTurnTimerFromDeadline(state.turnDeadlineAt);
+        } else if (currentPhase === 'matchmaking' && currentMatchmakingEndAt) {
+          showMatchmakingUI(
+            matchState.targetWins,
+            matchState.stakeCoins,
+            matchState.opponentName,
+            currentMatchmakingEndAt
+          );
+        }
+        sendMatchHeartbeat(false);
       }
     });
 
@@ -3233,7 +3507,7 @@
     }
 
     buildBoardDOM();
-    checkAndRecoverAbandonedMatch();
+    checkAndResumeActiveMatch();
   </script>
 </body>
 </html>
